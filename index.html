@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Who said that?</title>
-<meta name="claude:search" content="A live pub party game for 3 to 8 adults on their own phones. Everyone secretly answers the same near-the-knuckle prompt, then the group guesses who wrote what and votes for the funniest. Losers get forfeits. Looks like a cartoon line-up of blob suspects holding pints on claret red. Similar to Quiplash or other Jackbox-style party games.">
+<title>Pub suspects</title>
+<meta name="claude:search" content="Two live pub party games for 3 to 8 adults on their own phones. In Who said that?, everyone secretly answers the same near-the-knuckle prompt, then the group guesses who wrote what and votes for the funniest. In Impostor, everyone gets a secret word except the impostor, who bluffs from a hint. Losers get forfeits. Looks like a cartoon line-up of blob suspects holding pints on claret red. Similar to Quiplash or other Jackbox-style party games.">
 <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#8c1630;--wall:#1f5c4a;--line:#2f7a64;--ink:#fff3dc;--card:#fff3dc;--cink:#2a0a12;--edge:#2a0a12;--go:#ffc933;--goink:#2a0a12;--pick:#1f5c4a;--pickink:#fff3dc;--err:#ffd9c7}
@@ -38,13 +38,16 @@ summary{cursor:pointer;font-weight:600;padding:12px 0}
 .re{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.re button{flex:1 1 40%;background:none;color:var(--ink);border-color:var(--ink)}
 .fly{position:fixed;bottom:12vh;z-index:3;background:#ffc933;color:#2a0a12;border:2px solid #2a0a12;border-radius:16px;padding:6px 14px;font-weight:700;pointer-events:none;animation:up 2.4s ease-out forwards}@keyframes up{to{transform:translateY(-60vh) rotate(8deg);opacity:0}}
 .aw{display:grid;gap:8px}.aw div{background:var(--card);color:var(--cink);border-radius:14px;padding:10px 14px}.aw p{margin:0}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pick button{padding:14px 12px;text-align:left;display:block}.pick b{display:block;font:400 18px/1.15 "Bowlby One",Impact,sans-serif;margin-bottom:6px}.pick span{font-size:14px;line-height:1.3;font-weight:400;display:block}
+.pic{position:relative;display:flex;align-items:center;gap:12px;border:2px dashed var(--ink);border-radius:14px;padding:12px 14px;margin-top:14px;cursor:pointer;font-weight:600}.pic input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.pic:focus-within{outline:3px solid #ffc933}.pic img{width:52px;height:52px;border-radius:50%;flex:none}.pic small{display:block;font-weight:400;font-size:14px;line-height:1.35}
+#card{width:100%;min-height:270px;border-radius:22px;border:4px solid var(--cink);background:var(--card);color:var(--cink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:20px;margin-top:18px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:inset 0 0 0 6px var(--card),inset 0 0 0 9px #8c1630}#card p{margin:0}#card .big{font:400 clamp(30px,9vw,42px)/1.1 "Bowlby One",Impact,sans-serif;overflow-wrap:anywhere}
 .wait{font-weight:700;margin-top:22px}#net{position:sticky;top:0;z-index:2;background:var(--ink);color:var(--bg);text-align:center;font-weight:700}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div id="net" role="status"></div>
-<main id="app"><h1>Who said that?</h1></main>
+<main id="app"><h1>Pub suspects</h1></main>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
@@ -67,7 +70,7 @@ const S=[
 ['#a874ff','#7645d1',156,82,28,'top'],['#ff9f2e','#d67408',112,104,50,'bow'],['#f4f0ff','#c5b9e6',144,84,42,'tache'],['#c4e04a','#93ad1c',124,90,20,'horns']];
 let uid=0;
 function sus(i,mood){
-const [c,d,h,w,r,x]=S[i%8],t=200-h,l=60-w/2,id='k'+uid++,e=t+46,m=t+76,K='#2a0a12';
+const ph=typeof face=='function'?face(i):null,[c,d,h,w,r,x]=S[i%8],t=200-h,l=60-w/2,id='k'+uid++,e=t+46,m=t+76,K='#2a0a12';
 const hat={
 party:`<path d="M42 ${t+8}L62 ${t-36}L80 ${t+9}Z" fill="#ff4f9a"/><path d="M62 ${t-36}L80 ${t+9}L66 ${t+7}Z" fill="#c92c72"/><circle cx="62" cy="${t-36}" r="7" fill="#fff"/>`,
 glasses:'',
@@ -84,7 +87,7 @@ const mouth=x=='tache'?`<path d="M60 ${m-6}q-12-10-28 6q16 6 28-1q12 7 28 1q-16-
 `<path d="M44 ${m+2}Q62 ${m+12} 78 ${m-6}" fill="none" stroke="${K}" stroke-width="5" stroke-linecap="round"/>`,
 `<ellipse cx="60" cy="${m+4}" rx="9" ry="12" fill="${K}"/>`,
 `<path d="M42 ${m}H78" stroke="${K}" stroke-width="5" stroke-linecap="round"/><path d="M60 ${m}h15v10a7.500 7.500 0 0 1-15 0Z" fill="#ff4f9a"/>`][k];
-return `<svg viewBox="0 0 120 200" aria-hidden="true"><clipPath id="${id}"><rect x="${l}" y="${t}" width="${w}" height="${h+40}" rx="${r}"/></clipPath><g clip-path="url(#${id})"><rect width="120" height="200" fill="${c}"/><path d="M${60+w*.26} 0Q${60+w*.42} 120 ${60+w*.14} 200H120V0Z" fill="${d}"/><ellipse cx="${l+16}" cy="${t+22}" rx="6" ry="11" fill="#fff" opacity=".55" transform="rotate(30 ${l+16} ${t+22})"/></g>${hat}${eyes}${mouth}<path d="M86 134h28l-3 46H89Z" fill="#f5a623" stroke="#2a0a12" stroke-width="3"/><path d="M106 146l-1.500 28" stroke="#ffd98a" stroke-width="4" stroke-linecap="round"/><path d="M84 137q-3-11 7-10 3-8 11-4 8-3 9 5 8 2 4 10Z" fill="#fff" stroke="#2a0a12" stroke-width="2.500"/><circle cx="87" cy="160" r="8" fill="${c}" stroke="#2a0a12" stroke-width="2.500"/></svg>`}
+return `<svg viewBox="0 0 120 200" aria-hidden="true"><clipPath id="${id}"><rect x="${l}" y="${t}" width="${w}" height="${h+40}" rx="${r}"/></clipPath><g clip-path="url(#${id})"><rect width="120" height="200" fill="${c}"/><path d="M${60+w*.26} 0Q${60+w*.42} 120 ${60+w*.14} 200H120V0Z" fill="${d}"/><ellipse cx="${l+16}" cy="${t+22}" rx="6" ry="11" fill="#fff" opacity=".55" transform="rotate(30 ${l+16} ${t+22})"/></g>${ph?`<clipPath id="${id}f"><circle cx="60" cy="${t+54}" r="${w*.42}"/></clipPath><image href="${ph}" x="${60-w*.42}" y="${t+54-w*.42}" width="${w*.84}" height="${w*.84}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id}f)"/><circle cx="60" cy="${t+54}" r="${w*.42}" fill="none" stroke="#2a0a12" stroke-width="3"/>${hat}`:hat+eyes+mouth}<path d="M86 134h28l-3 46H89Z" fill="#f5a623" stroke="#2a0a12" stroke-width="3"/><path d="M106 146l-1.500 28" stroke="#ffd98a" stroke-width="4" stroke-linecap="round"/><path d="M84 137q-3-11 7-10 3-8 11-4 8-3 9 5 8 2 4 10Z" fill="#fff" stroke="#2a0a12" stroke-width="2.500"/><circle cx="87" cy="160" r="8" fill="${c}" stroke="#2a0a12" stroke-width="2.500"/></svg>`}
 const app=document.getElementById('app'),$=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const rnd=n=>Math.floor(Math.random()*n);
@@ -96,34 +99,45 @@ const B=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','w
 
 let me={id:word(10),n:'',g:{}},room=null,G=null,H=null,net=null,key,topic,view='',msg='',busy='';
 try{const n=localStorage.getItem('wst-name');if(n)me.n=n}catch{}
-const save=()=>{try{localStorage.setItem('wst-name',me.n);room?localStorage.setItem('wst-room2',JSON.stringify({room,me,G,H})):localStorage.removeItem('wst-room2')}catch{}};
-const old=()=>{try{return JSON.parse(localStorage.getItem('wst-room2'))}catch{return null}};
+const save=()=>{try{localStorage.setItem('wst-name',me.n);room?localStorage.setItem('wst-room3',JSON.stringify({room,me,G,H})):localStorage.removeItem('wst-room3')}catch{}};
+const old=()=>{try{return JSON.parse(localStorage.getItem('wst-room3'))}catch{return null}};
 const hash=()=>location.hash.slice(1).toUpperCase().replace(/[^A-Z]/g,'');
+
+/* ---------- photos: shrunk on the phone, kept in memory only, wiped from the relay when a game ends ---------- */
+let pics={},myPic=null,sentPic=false,picV=0;
+const okPic=p=>typeof p=='string'&&p.length<24000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p);
+const face=i=>G?pics[G.pl[i]?.id]:null;
+function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const z=128,c=document.createElement('canvas');c.width=c.height=z;const k=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-k)/2,(im.height-k)/3,k,k,0,0,z,z);URL.revokeObjectURL(u);let q=.6,p;do{p=c.toDataURL('image/jpeg',q);q-=.12}while(p.length>12000&&q>.1);okPic(p)?ok(p):no()};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
+function sendPic(){if(!net||!room||!myPic||sentPic||!G||['end','closed'].includes(G.sc))return;sentPic=true;pics[me.id]=myPic;send('/f/'+me.id,{p:myPic})}
+function gotPic(id,d){if(!okPic(d.p)||(!pics[id]&&Object.keys(pics).length>11))return;if(id===me.id&&!myPic){myPic=d.p;sentPic=true}pics[id]=d.p;picV++;draw()}
+function wipe(l){sentPic=false;const n=net;if(n)out=out.then(()=>{for(const id of l)n.publish(topic+'/f/'+id,'',{qos:1,retain:true})})}
+const picBox=()=>`<label class="pic">${myPic?`<img src="${myPic}" alt="Your photo">`:''}<span>${myPic?'Change your photo':'Add a photo of yourself'}<small>Optional. Shrunk to a tiny thumbnail, only sent to your room, and wiped when the game ends.</small></span><input type="file" id="pic" accept="image/*" aria-label="Photo of yourself"></label>`;
 
 /* ---------- connection: every message is encrypted with a key made from the room code ---------- */
 async function keys(code){
 const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveBits']);
-const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('who-said-that-2'),iterations:150000},raw,384));
+const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('pub-suspects-1'),iterations:150000},raw,384));
 key=await crypto.subtle.importKey('raw',bits.slice(0,32),'AES-GCM',false,['encrypt','decrypt']);
 topic='wst/'+[...bits.slice(32)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 let out=Promise.resolve(),inn=Promise.resolve();
-function send(t,o,keep=true){const s=JSON.stringify(o);return out=out.then(async()=>{if(!net)return;const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(s))),m=new Uint8Array(12+c.length);m.set(iv);m.set(c,12);net.publish(topic+t,mqtt.Buffer?mqtt.Buffer.from(m):m,{qos:keep?1:0,retain:keep})}).catch(()=>{})}
-function open(i){return new Promise((ok,no)=>{const c=mqtt.connect(B[i],{clientId:'wst'+word(14),reconnectPeriod:1500,connectTimeout:7000,keepalive:20});const t=setTimeout(()=>{c.end(true);no()},8000);c.once('connect',()=>{clearTimeout(t);ok(c)});c.on('error',()=>{})})}
+function send(t,o,keep=true){const s=JSON.stringify(o);return out=out.then(async()=>{if(!net)return;const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(s))),m=new Uint8Array(12+c.length);m.set(iv);m.set(c,12);net.publish(topic+t,mqtt.Buffer?mqtt.Buffer.from(m):m,{qos:keep?1:0,retain:keep,properties:{messageExpiryInterval:10800}})}).catch(()=>{})}
+function open(i){return new Promise((ok,no)=>{const c=mqtt.connect(B[i],{clientId:'wst'+word(14),reconnectPeriod:1500,connectTimeout:7000,protocolVersion:5,keepalive:20});const t=setTimeout(()=>{c.end(true);no()},8000);c.once('connect',()=>{clearTimeout(t);ok(c)});c.on('error',()=>{})})}
 function wire(c){net=c;
-const hello=()=>{$('net').textContent='';if(room.host){c.subscribe([topic+'/p/+',topic+'/e'],{qos:1});push()}else{c.subscribe([topic+'/s',topic+'/e'],{qos:1});tell()}};
+const hello=()=>{$('net').textContent='';if(room.host){c.subscribe([topic+'/p/+',topic+'/e',topic+'/f/+'],{qos:1});push()}else{c.subscribe([topic+'/s',topic+'/e',topic+'/f/+'],{qos:1});tell()}sendPic()};
 c.on('connect',hello);c.on('close',()=>{if(net===c)$('net').textContent='Reconnecting...'});
-c.on('message',(t,m)=>{inn=inn.then(async()=>{let d;try{d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:m.slice(0,12)},key,m.slice(12))))}catch{return}
-if(net!==c)return;if(t.endsWith('/e'))return fly(d);room.host?hear(t.split('/').at(-1),d):state(d)}).catch(e=>console.error(e))});hello()}
+c.on('message',(t,m)=>{if(!m.length)return;inn=inn.then(async()=>{let d;try{d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:m.slice(0,12)},key,m.slice(12))))}catch{return}
+if(net!==c)return;if(t.endsWith('/e'))return fly(d);if(t.includes('/f/'))return gotPic(t.split('/').at(-1),d);room.host?hear(t.split('/').at(-1),d):state(d)}).catch(e=>console.error(e))});hello()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&net&&!net.connected)net.reconnect()});
 
 /* ---------- player side ---------- */
-const mine=()=>({n:me.n,r:me.r,ans:me.ans,k:me.k,g:me.g,f:me.f,voted:me.voted,fr:me.fr});
+const mine=()=>({n:me.n,r:me.r,ans:me.ans,k:me.k,g:me.g,f:me.f,voted:me.voted,fr:me.fr,seen:me.seen,gs:me.gdone?me.gs:null,words:me.words});
 function tell(){save();room.host?hear(me.id,mine()):send('/p/'+me.id,mine())}
 function state(d){
 if(!d||!d.sc||(G&&G.gid===d.gid&&d.v<G.v))return;
-G=d;if(d.r&&d.r!==me.r){me.r=d.r;me.ans=me.k=me.f=me.fr=null;me.g={};me.voted=false;me.draft='';me.dl=d.secs?Date.now()+d.secs*1000:0}
+G=d;if(d.r&&d.r!==me.r){me.r=d.r;me.ans=me.k=me.f=me.fr=null;me.g={};me.voted=me.seen=me.peek=me.gdone=false;me.gs='';me.draft='';me.dl=d.secs?Date.now()+d.secs*1000:0}
 if(me.gid!==d.gid+d.game){me.gid=d.gid+d.game;me.framed=false}
 if(!d.pl.some(p=>p.id===me.id)&&me.said!==d.r+d.sc){me.said=d.r+d.sc;tell()}
+if(d.sc=='end')wipe(room.host?d.pl.map(p=>p.id):[me.id]);else sendPic();
 save();draw()}
 
 /* ---------- host side: the host's phone runs the game ---------- */
@@ -133,7 +147,7 @@ function hear(id,d){
 if(d.bye)delete H.p[id];else{
 if(!H.p[id]&&Object.keys(H.p).length>=8)return;
 let n=str(d.n,12)||'Mystery guest',b=n,i=2;while(Object.keys(H.p).some(x=>x!==id&&H.p[x].n===n))n=b.slice(0,10)+' '+i++;
-H.p[id]={n,r:d.r,ans:str(d.ans,140),k:str(d.k,12),g:d.g&&typeof d.g=='object'?d.g:{},f:d.f,voted:!!d.voted,fr:d.fr}}
+H.p[id]={n,r:d.r,ans:str(d.ans,140),k:str(d.k,12),g:d.g&&typeof d.g=='object'?d.g:{},f:d.f,voted:!!d.voted,fr:d.fr,seen:!!d.seen,gs:str(d.gs,40),words:(Array.isArray(d.words)?d.words:[]).slice(0,12).map(x=>({w:str(x?.w,30),h:str(x?.h,50)})).filter(x=>x.w&&x.h)}}
 tick()}
 const roster=()=>Object.keys(H.p).map(id=>({id,n:H.p[id].n}));
 const ids=()=>G.pl.map(p=>p.id).filter(id=>H.p[id]);
@@ -142,6 +156,9 @@ function tick(){
 if(G.sc=='lobby')G.pl=roster();
 else if(G.sc=='write'){G.done=ids().filter(wrote);if(G.done.length>1&&G.done.length===ids().length)return toRead()}
 else if(G.sc=='vote'){G.done=ids().filter(did);if(G.done.length===ids().length)return toResult()}
+else if(G.sc=='card'){G.done=ids().filter(id=>H.p[id].r===G.r&&H.p[id].seen);if(G.done.length===ids().length)return toTalk()}
+else if(G.sc=='accuse'){G.done=ids().filter(did);if(G.done.length===ids().length)return toCaught()}
+else if(G.sc=='steal'){const v=H.p[G.caught];if(v&&v.r===G.r&&v.gs)return toImp(v.gs)}
 else if(G.sc=='ml'){G.done=ids().filter(did);if(G.done.length===ids().length)return toMl()}
 push()}
 function pick(){
@@ -156,9 +173,103 @@ function fill(p,id){const o=mix(G.pl.filter(x=>x.id!==id)),v={a:nm(id),n:p.inclu
 function forfeit(id){if(H.ff=='off')return null;const pool=H.ff=='mix'?[...F.drink,...F.dare]:F[H.ff],a=fresh(pool),t=a[rnd(a.length)];H.used.push(t);return {id,t:fill(t,id)}}
 function gain(g){const x=G.last?2:1;for(const id in g){g[id]*=x;G.pts[id]=(G.pts[id]||0)+g[id]}G.gain=g}
 function round(){G.pl=roster();for(const p of G.pl)G.pts[p.id]??=0;G.rd++;G.r=word(6);G.last=G.rd===G.rounds;G.ff=G.gain=null;G.done=[];G.a=G.res=null;
+if(G.mode=='imp')return impRound();
 if(G.rd%3===2&&!G.last){const a=fresh(ML),t=a[rnd(a.length)];H.used.push(t);G.q='Who is most likely to '+t+'?';G.sc='ml';G.secs=0}
 else{G.q=pick();G.sc='write';G.secs=H.secs}push()}
-function begin(){H.st={};G.game=word(4);G.aw=null;G.pts={};G.rd=0;G.rounds=H.rounds;H.star=rnd(8);round()}
+const W=`Pint|A drink|Has a head|Goes down easily
+Kebab|Takeaway food|Eaten standing up|Regretted by morning
+Curry|Takeaway favourite|Has heat levels|Full of colour
+Full English|A meal|Has many parts|Fixes things
+Pot Noodle|Quick food|Just add water|Student vibes
+Tequila|Alcoholic drink|Comes with extras|Pulls a face
+Pork scratchings|Pub snack|Crunchy|Might break a tooth
+Roast dinner|A British meal|A weekend thing|Takes hours
+Pizza|Italian food|Often shared|Round
+Cheese|Dairy food|Goes with wine|Improves with age
+Hangover|A bad feeling|Happens in the morning|You did it to yourself
+Stag do|A celebration|Matching outfits|Stays secret
+Bouncer|A job|Stands at a door|Decides your night
+Taxi|Road transport|You pay for it|Talking to strangers
+Strip club|Adult venue|Costs a fortune|No touching
+Tinder|An app|Used for dating|All in the thumb
+One night stand|A bit of romance|Short-lived|Awkward goodbye
+Condom|Bedroom item|Better safe than sorry|Kept in a wallet
+Handcuffs|They lock|Used by police|Two uses
+Massage|Someone does it to you|Uses oil|Can be misunderstood
+Karaoke|Singing activity|Best after drinks|Takes confidence
+Darts|Pub game|Needs good aim|Big lads are great at it
+Pool table|Pub furniture|Has pockets|Winner stays on
+Fruit machine|Pub gambling|Flashing lights|Eats your money
+Pub quiz|Pub event|Needs a team name|Somebody always cheats
+Wetherspoons|A pub chain|Cheap|Famous carpet
+Magaluf|Holiday place|Lads go there|Nobody remembers it
+Las Vegas|American city|Bright lights|What happens there...
+Beach|Holiday place|Sandy|Gets busy in the sun
+Airport|Travel place|Lots of queues|Goodbyes happen here
+Hospital|Medical place|Open all night|Nobody wants to stay
+Prison|A building|Hard to leave|Don't drop anything
+Casino|Gambling place|Has no clocks|You'll probably lose
+Gym|Exercise place|Busy in January|Full of mirrors
+IKEA|A shop|You follow the arrows|Tests relationships
+Greggs|High street food|Baked goods|A national treasure
+Sauna|Hot place|Not much clothing|Don't make eye contact
+Portaloo|A toilet|Found at festivals|Hold your breath
+Speedo|Swimwear|Very small|Brave choice
+Onesie|Clothing|Comfy|Hard to wee in
+Fake tan|Beauty product|Changes your colour|Ruins bed sheets
+Tattoo|Body art|Hurts to get|Permanent
+Moustache|Facial hair|Grown in November|Tickles
+Mullet|A hairstyle|Two lengths|Business and party
+Toilet roll|Bathroom item|Everyone needs it|A crisis without it
+Lawnmower|Garden machine|Loud|A Sunday job
+Microwave|Kitchen appliance|It beeps|Goes round
+Passport|Travel document|Has a bad photo|Expires
+Penguin|A bird|Lives in the cold|Looks smart
+Pigeon|A bird|City animal|Fights over chips
+Shark|Sea predator|Lots of teeth|Has its own movie
+Hedgehog|British garden animal|Spiky|Out at night
+Camel|Desert animal|Can be ridden|Stores things
+Wasp|An insect|Ruins summer|Angry for no reason
+Football|Team sport|Played on grass|Causes arguments
+Golf|Club sport|Lots of walking|Low is good
+Boxing|Combat sport|Has rounds|Needs gloves
+Skiing|Winter sport|Down a mountain|Expensive hobby
+Fishing|Done by water|Needs patience|An excuse to leave the house
+Camping|Outdoor holiday|Sleeping outside|Bad in the rain
+Dentist|Medical job|Works on your mouth|People dread it
+Traffic warden|A job|Wears a uniform|Nobody likes them
+Magician|Performer|Does tricks|Don't trust them
+Vampire|Horror creature|Only out at night|Needs an invite
+Ghost|Spooky thing|Seen in old houses|You can see through it
+Santa|Christmas figure|Works one night|Judges you
+Mince pie|Christmas food|Small pastry|Misleading name
+Christmas jumper|Festive clothing|Ugly on purpose|One day a year
+Work Christmas party|An event|Free bar|Someone gets sacked
+Mother-in-law|A family member|Comes with marriage|Always has an opinion
+Rollercoaster|Theme park ride|Makes you scream|Ups and downs
+Helicopter|Flying vehicle|Very loud|It spins
+Volcano|Natural feature|Very hot|Can go off any time
+Selfie|Type of photo|Done with a phone|Arm out`.split('\n').map(x=>x.split('|'));
+function impRound(){const n=G.pl.length,x=Math.random();let c=1;if(H.tri&&x<.15)c=n;else if(H.dbl&&x>=.15&&x<.42)c=2;
+let word,hint,own=null;const mine=[];for(const p of G.pl)for(const w of H.p[p.id].words)if(!H.used.includes('w:'+w.w))mine.push({...w,id:p.id});
+if(c<n&&mine.length&&Math.random()<.5){own=mine[rnd(mine.length)];word=own.w;hint=own.h;H.used.push('w:'+word)}
+else{const l=H.lv<3?H.lv:rnd(3),a=W.filter(w=>!H.used.includes('w:'+w[0])),b=a.length?a:W,w=b[rnd(b.length)];if(!a.length)H.used=H.used.filter(u=>!u.startsWith('w:'));H.used.push('w:'+w[0]);word=w[0];hint=w[l+1]}
+H.word=word;H.hint=hint;H.by=own&&own.id;H.imps=mix(G.pl.map(p=>p.id).filter(id=>!own||id!==own.id)).slice(0,c);
+G.cards={};for(const p of G.pl){const im=H.imps.includes(p.id);G.cards[p.id]={im,t:im?hint:word,s:im&&c===n&&/^(alex|alexander|steven|stephen|steve)\b/i.test(p.n)}}
+G.first=G.pl[rnd(n)].id;G.caught=G.ans=null;G.q='';G.secs=0;G.sc='card';push()}
+function toTalk(){G.sc='talk';G.done=[];push()}
+function toCaught(){const t={};for(const p of G.pl)t[p.id]=0;H.votes={};for(const id of ids().filter(did)){const f=H.p[id].f;if(f in t&&f!==id){t[f]++;H.votes[id]=f}}
+const m=Math.max(...Object.values(t)),l=Object.keys(t).filter(i=>m&&t[i]===m);G.tal=t;G.caught=l.length===1&&H.imps.includes(l[0])&&H.imps.length<G.pl.length?l[0]:null;
+if(G.caught){G.done=G.pl.map(p=>p.id).filter(i=>i!==G.caught);G.sc='steal';push()}else toImp('')}
+const norm=x=>x.toLowerCase().replace(/^(a|an|the) /,'').replace(/[^a-z0-9]/g,'').replace(/s$/,'');
+function toImp(gs){const all=H.imps.length===G.pl.length,g={},st=(id,k)=>{(H.st[id]??={sly:0,spot:0,theft:0})[k]=(H.st[id][k]||0)+1};for(const p of G.pl)g[p.id]=0;
+const ok=!!gs&&!!norm(gs)&&norm(gs)===norm(H.word);
+if(!all){for(const id in H.votes)if(!H.imps.includes(id)&&H.imps.includes(H.votes[id])){g[id]++;st(id,'spot')}
+for(const id of H.imps)if(id!==G.caught){g[id]+=2;st(id,'sly')}else if(ok){g[id]++;st(id,'theft')}}
+gain(g);const crew=G.pl.map(p=>p.id).filter(i=>!H.imps.includes(i)),m=Math.min(...crew.map(i=>g[i]));
+G.ff=forfeit(all?mix(H.imps)[0]:G.caught&&!ok?G.caught:mix(crew.filter(i=>g[i]===m))[0]);
+G.ans={imps:H.imps,w:H.word,h:H.hint,by:H.by,gs,ok,all};G.sc='impres';push()}
+function begin(){G.mode=H.mode;H.st={};G.game=word(4);G.aw=null;G.pts={};G.rd=0;G.rounds=H.rounds;H.star=rnd(8);round()}
 function toRead(){const w=ids().filter(wrote);H.auth={};w.forEach(id=>H.auth[H.p[id].k]=id);G.a=mix(w.map(id=>({k:H.p[id].k,t:H.p[id].ans})));G.au=G.pl.map(p=>p.id).filter(id=>w.includes(id));G.sc='read';G.done=[];push()}
 function toResult(){const res={},g={},st=(id,k,n=1)=>{(H.st[id]??={laugh:0,fool:0,right:0,caught:0})[k]+=n};for(const p of G.pl)g[p.id]=0;
 for(const k in H.auth)res[k]={id:H.auth[k],by:[],f:0,fr:null,hit:0};
@@ -170,6 +281,7 @@ gain(g);G.res=res;const m=Math.min(...Object.values(g));G.ff=forfeit(mix(Object.
 function toMl(){const t={},g={};for(const p of G.pl)t[p.id]=g[p.id]=0;const v=ids().filter(did);for(const id of v)if(H.p[id].f in t)t[H.p[id].f]++;
 const m=Math.max(...Object.values(t));if(m)for(const id of v)if(t[H.p[id].f]===m)g[id]++;gain(g);G.tal=t;G.ff=m?forfeit(mix(Object.keys(t).filter(i=>t[i]===m))[0]):null;G.sc='mlres';push()}
 function awards(){const top=(k,n,d)=>{const m=Math.max(0,...G.pl.map(p=>H.st[p.id]?.[k]||0));return m?{n,d,w:G.pl.filter(p=>H.st[p.id]?.[k]===m).map(p=>p.n)}:null};
+if(G.mode=='imp')return [top('sly','Slipperiest liar','Survived the most as impostor'),top('spot','Pub detective','Caught the most impostors'),top('theft','Daylight robbery','Stole it by guessing the word')].filter(Boolean);
 return [top('laugh','Funniest at the table','Most funniest votes'),top('fool','Biggest liar','Got away with the most'),top('right','Pub detective','Most right guesses'),top('caught','Open book','Caught the most')].filter(Boolean)}
 
 /* ---------- screens ---------- */
@@ -190,6 +302,16 @@ const ffBox=()=>G.ff?`<div class="ff"><h2>Forfeit for ${esc(nm(G.ff.id))}</h2><p
 const flag=()=>G.last?'<span class="tag">Final round: double points</span>':'';
 const onward=()=>only(btn(G.rd<G.rounds?'next':'finish',G.rd<G.rounds?'Next round':'See who won','go'),'Waiting for '+hostName()+' to carry on.');
 const opts=(a,cur,l)=>`<div class="row">${l.map(([k,t])=>`<button data-a="${a}" data-v="${k}" aria-pressed="${cur==k}">${t}</button>`).join('')}</div>`;
+const wordBox=()=>`<h2>Add secret words</h2><p>In-jokes, names, places. The hint is what the impostor sees, and it's never you on your own word.</p><input id="w1" maxlength="30" autocomplete="off" aria-label="Secret word" placeholder="Word, name or in-joke" value="${esc(me.w1||'')}"><input id="w2" maxlength="50" autocomplete="off" aria-label="Hint for the impostor" placeholder="Hint for the impostor" value="${esc(me.w2||'')}" style="margin:8px 0"><div class="row">${btn('word','Add word')}</div><p id="wn" aria-live="polite">${me.words?.length?me.words.length+' added and hidden':''}</p>`;
+const cardBox=()=>`<div id="card" role="button" tabindex="0" aria-label="Hold to see your card">${cardFront}</div>`;
+const cardFront='<p class="big">Hold to look</p><p>Let go to hide it</p>';
+function cardShow(on){const c=$('card'),d=G?.cards?.[me.id];if(!c)return;if(!on){c.innerHTML=cardFront;return}
+c.innerHTML=d?`<p>${d.im?'You are an':'The word is'}</p><p class="big">${d.im?'Impostor':esc(d.t)}</p><p>${d.im?'Hint: '+esc(d.t)+(d.s?' *':''):"Don't let on"}</p>`:'<p class="big">Next round</p><p>You joined late, so sit this one out</p>';me.peek=true;if($('lk'))$('lk').style.visibility='visible'}
+app.addEventListener('pointerdown',e=>{const c=e.target.closest('#card');if(!c)return;e.preventDefault();try{c.setPointerCapture(e.pointerId)}catch{}cardShow(true)});
+for(const x of['pointerup','pointercancel','lostpointercapture'])app.addEventListener(x,()=>$('card')&&cardShow(false));
+app.addEventListener('contextmenu',e=>{if(e.target.closest('#card'))e.preventDefault()});
+app.addEventListener('keydown',e=>{if(e.target.id=='card'&&(e.key==' '||e.key=='Enter')){e.preventDefault();cardShow(true)}});app.addEventListener('keyup',e=>{if(e.target.id=='card')cardShow(false)});
+app.addEventListener('change',async e=>{if(e.target.id!='pic'||!e.target.files[0])return;try{myPic=await shrink(e.target.files[0]);sentPic=false;picV++;if(G)sendPic();draw(1)}catch{fail("Couldn't use that photo. Try another one.")}});
 let flown=0;
 function fly(d){if(!d||!RE[d.i]||d.id===me.id&&!d.me||document.querySelectorAll('.fly').length>12)return;const e=document.createElement('div');e.className='fly';e.style.left=5+Math.random()*50+'%';e.textContent=(d.me?'You':G?nm(d.id):'')+': '+RE[d.i];document.body.append(e);setTimeout(()=>e.remove(),2400)}
 setInterval(()=>{const c=$('clock');if(!G||G.sc!='write'||!me.dl)return;const l=Math.ceil((me.dl-Date.now())/1000);if(c)c.textContent=l>0?l+' seconds left':'Time is up';
@@ -200,20 +322,27 @@ const waiting=t=>`${top()}<h1 tabindex="-1">${t}</h1>${wall([ix(me.id)])}<p id="
 const stat=()=>{const w=G.pl.filter(p=>!(G.done||[]).includes(p.id)).map(p=>p.n);return w.length?'Waiting for '+esc(list(w)):'Everyone is in'};
 const nameBox=`<h2><label for="name">Your name</label></h2><input id="name" maxlength="12" autocomplete="off" placeholder="What do they call you?">`;
 const V={
-home:()=>{const h=hash(),o=old();return h.length==7?`<h1 tabindex="-1">Who said that?</h1><p>You've been invited to room ${h}.</p>${wall([0,1,2])}${nameBox}${err()}${btn('join','Join the game','go')}`:
-`<h1 tabindex="-1">Who said that?</h1><p>Answer in secret on your own phone. Guess who wrote what. Deny everything.</p>${wall([0,1,2])}${o?`<p>${btn('back','Go back to room '+esc(o.room.code),'go')}</p>`:''}${nameBox}${err()}${btn('make','Start a new room','go')}<h2><label for="code">Or join with a code</label></h2><div class="pl"><input id="code" maxlength="7" autocapitalize="characters" autocomplete="off" placeholder="7 letters">${btn('join','Join')}</div>`},
+home:()=>{const h=hash(),o=old();return h.length==7?`<h1 tabindex="-1">Pub suspects</h1><p>You've been invited to room ${h}.</p>${wall([0,1,2])}${nameBox}${picBox()}${err()}${btn('join','Join the room','go')}`:
+`<h1 tabindex="-1">Pub suspects</h1><p>Two games, everyone on their own phone. Lie, blame your mates, deny everything.</p>${wall([0,1,2])}${o?`<p>${btn('back','Go back to room '+esc(o.room.code),'go')}</p>`:''}${nameBox}${picBox()}${err()}${btn('make','Start a new room','go')}<h2><label for="code">Or join with a code</label></h2><div class="pl"><input id="code" maxlength="7" autocapitalize="characters" autocomplete="off" placeholder="7 letters">${btn('join','Join')}</div>`},
 busy:()=>`<h1 tabindex="-1">${esc(busy)}</h1>${wall([1])}<p>${btn('leave','Cancel')}</p>`,
 lobby:()=>`<h1 tabindex="-1">${room.host?'Get them in':"You're in"}</h1>${wall(G.pl.map((_,i)=>i))}<p><strong>${G.pl.length} in the room:</strong> ${esc(list(G.pl.map(p=>p.n)))}</p>
 ${room.host?`${btn('share','Share the link','go')}<p id="copied" aria-live="polite"></p>${qr()}<p style="text-align:center">Or scan this. Room code: <strong>${room.code}</strong></p>
-<h2>How filthy?</h2>${opts('vibe',H.vibe,[['warm','Warm-up'],['pub','Pub banter'],['filthy','Filthy']])}
-<h2>Forfeits</h2>${opts('ffs',H.ff,[['mix','Mix'],['drink','Sips'],['dare','Dares'],['off','Off']])}
-<h2>Time to answer</h2>${opts('secs',H.secs,[[60,'60 secs'],[90,'90 secs'],[0,'No limit']])}
+<h2>Pick a game</h2><div class="pick"><button data-a="mode" data-v="who" aria-pressed="${H.mode=='who'}"><b>Who said that?</b><span>Write filth in secret, then work out who wrote what.</span></button><button data-a="mode" data-v="imp" aria-pressed="${H.mode=='imp'}"><b>Impostor</b><span>Everyone knows the word but one of you. Find the fraud.</span></button></div>
+${H.mode=='imp'?`<h2>Impostor's hint</h2>${opts('lv',H.lv,[[0,'Easy'],[1,'Medium'],[2,'Hard'],[3,'Mixed']])}<h2>Surprise rounds</h2><div class="row"><button data-a="dbl" aria-pressed="${H.dbl}">Two impostors</button><button data-a="tri" aria-pressed="${H.tri}">All impostors</button></div>${wordBox()}`:''}
+${H.mode=='who'?`<h2>How filthy?</h2>${opts('vibe',H.vibe,[['warm','Warm-up'],['pub','Pub banter'],['filthy','Filthy']])}
+`:''}<h2>Forfeits</h2>${opts('ffs',H.ff,[['mix','Mix'],['drink','Sips'],['dare','Dares'],['off','Off']])}
+${H.mode=='who'?`<h2>Time to answer</h2>${opts('secs',H.secs,[[60,'60 secs'],[90,'90 secs'],[0,'No limit']])}`:''}
 <h2>Rounds</h2>${opts('rounds',H.rounds,[[3,3],[5,5],[8,8]])}
-<h2><label for="own">Your own prompts (optional)</label></h2><textarea id="own" rows="3" placeholder="One per line. Write NAME to drop in a player">${esc(H.own)}</textarea>
-${err()}${btn('start','Start the game','go')}`:`<p class="wait">Waiting for ${hostName()} to start the game.</p>`}<p>${btn('leave',room.host?'Close the room':'Leave')}</p>`,
+${H.mode=='who'?`<h2><label for="own">Your own prompts (optional)</label></h2><textarea id="own" rows="3" placeholder="One per line. Write NAME to drop in a player">${esc(H.own)}</textarea>`:''}
+${err()}${btn('start','Start the game','go')}`:`<p class="wait">Waiting for ${hostName()} to start ${G.mode=='imp'?'Impostor':'Who said that?'}</p>${G.mode=='imp'?wordBox():''}`}${picBox()}<p>${btn('leave',room.host?'Close the room':'Leave')}</p>`,
 write:()=>me.ans?waiting('Locked in'):`${top()}${flag()}<h1 tabindex="-1">${esc(G.q)}</h1><h2><label for="draft">Your secret answer</label></h2><textarea id="draft" rows="3" maxlength="140" autocomplete="off">${esc(me.draft||'')}</textarea><p id="clock"></p>${me.framed?'':`<h2>Stitch someone up?</h2><p>Once a game. Write it like a mate would, and get 2 extra points for everyone who blames them.</p><div class="row">${G.pl.filter(p=>p.id!==me.id).map(p=>`<button data-a="fr" data-v="${esc(p.id)}" aria-pressed="${me.fr===p.id}">${esc(p.n)}</button>`).join('')}</div>`}${err()}${btn('lock','Lock it in','go')}${room.host?`<p>${btn('skip','Skip this prompt')}</p>`:''}`,
 read:()=>`${top()}<h1 tabindex="-1">${esc(G.q)}</h1><p>Take turns reading these out loud. Keep a straight face.</p>${G.a.map(a=>`<div class="card"><p class="say">${esc(a.t)}</p></div>`).join('')}${react()}${only(btn('vote','Start the guessing','go'),hostName()+' will start the guessing.')}`,
 vote:()=>me.voted?waiting('Guesses in'):`${top()}<h1 tabindex="-1">Who said that?</h1><p>${esc(G.q)}</p>${G.a.filter(a=>a.k!==me.k).map(a=>`<div class="card"><p class="say">${esc(a.t)}</p><div class="row">${G.au.filter(i=>i!==me.id).map(p=>`<button data-a="g" data-v="${esc(a.k)}" data-p="${esc(p)}" aria-pressed="${me.g[a.k]===p}">${esc(nm(p))}</button>`).join('')}</div><div class="row"><button data-a="f" data-v="${esc(a.k)}" aria-pressed="${me.f===a.k}">${me.f===a.k?'My funniest':'Vote funniest'}</button></div></div>`).join('')}${err()}${btn('cast','Lock in my guesses','go')}`,
+card:()=>me.seen?waiting('Keep it quiet'):`${top()}${flag()}<h1 tabindex="-1">Your secret card</h1><p>Keep your screen to yourself.</p>${cardBox()}${err()}<div id="lk" style="visibility:${me.peek?'visible':'hidden'}">${btn('looked',"I've seen it",'go')}</div>`,
+talk:()=>`${top()}${flag()}<h1 tabindex="-1">${esc(nm(G.first))} goes first</h1><p>One word each about the secret word, out loud. Go round twice, then argue about it. There might be more than one impostor.</p>${cardBox()}${react()}${only(btn('toacc','Start the vote','go'),hostName()+' will start the vote.')}`,
+accuse:()=>me.voted?waiting('Accusation made'):`${top()}${flag()}<h1 tabindex="-1">Who's the impostor?</h1><p>Vote in secret. A tie means nobody gets caught.</p>${G.pl.map((p,i)=>p.id===me.id?'':`<div class="card who">${sus(i)}<button data-a="pt" data-v="${esc(p.id)}" style="flex:1" aria-pressed="${me.f===p.id}">${esc(p.n)}</button></div>`).join('')}${err()}${btn('point','Accuse them','go')}`,
+steal:()=>G.caught===me.id&&!me.gdone?`${top()}<h1 tabindex="-1">You've been rumbled</h1><p>One chance to steal a point. What was the word?</p>${wall([ix(me.id)])}<h2><label for="gs">Your guess</label></h2><input id="gs" maxlength="40" autocomplete="off">${err()}${btn('steal','Lock in my guess','go')}`:`${top()}<h1 tabindex="-1">${esc(nm(G.caught))} is caught</h1>${wall([ix(G.caught)])}<p>They get one guess at the word to steal a point. Say nothing.</p>${room.host&&G.caught!==me.id?btn('force','Skip their guess'):''}${err()}`,
+impres:()=>{const a=G.ans,n=a.imps.map(nm);return `${top()}${flag()}<h1 tabindex="-1">${a.all?'You were all impostors':n.length>1?esc(list(n))+' were impostors':esc(n[0])+' was the impostor'}</h1>${wall(a.imps.map(ix),G.caught?'':'win')}<div class="card"><p>${a.all?'The word nobody had':'The word was'}</p><p class="say">${esc(a.w)}</p><p>Hint: ${esc(a.h)}${a.by?`. Added by ${esc(nm(a.by))}`:''}</p></div><p>${a.all?'Everyone was bluffing. No points for anyone.':G.caught?`${esc(nm(G.caught))} got caught${a.gs?` and guessed "${esc(a.gs)}"${a.ok?', stealing a point.':'. Wrong.'}`:'.'}`:'Nobody got caught.'}</p><p>${G.pl.map(p=>`${esc(p.n)}: ${G.tal[p.id]} vote${G.tal[p.id]==1?'':'s'}`).join(', ')}</p>${ffBox()}${react()}<h2>Scores</h2>${plus()}${scores()}${onward()}<p>1 point for spotting an impostor, 2 for getting away with it, 1 for stealing the word.</p>`},
 ml:()=>me.voted?waiting('Finger pointed'):`${top()}<span class="tag">Point the finger</span><h1 tabindex="-1">${esc(G.q)}</h1><p>Vote in secret. Side with the majority for a point. Most votes takes the forfeit.</p>${G.pl.map((p,i)=>`<div class="card who">${sus(i)}<button data-a="pt" data-v="${esc(p.id)}" style="flex:1" aria-pressed="${me.f===p.id}">${p.id===me.id?'Me, honestly':esc(p.n)}</button></div>`).join('')}${err()}${btn('point','Point the finger','go')}`,
 mlres:()=>{const m=Math.max(...Object.values(G.tal)),w=G.pl.filter(p=>m&&G.tal[p.id]===m);return `${top()}<h1 tabindex="-1">${w.length?'It\'s '+esc(list(w.map(p=>p.n))):'Nobody voted'}</h1><p>${esc(G.q)}</p>${w.length?wall(w.map(p=>ix(p.id))):''}<p>${G.pl.map(p=>`${esc(p.n)}: ${G.tal[p.id]} vote${G.tal[p.id]==1?'':'s'}`).join(', ')}</p>${ffBox()}${react()}<h2>Scores</h2>${plus()}${scores()}${onward()}`},
 result:()=>`${top()}${flag()}<h1 tabindex="-1">The truth comes out</h1><p>${esc(G.q)}</p>${G.a.map(a=>{const r=G.res[a.k];return `<div class="card"><p class="say">${esc(a.t)}</p><div class="who">${sus(ix(r.id),r.f?'win':'')}<div><strong>${esc(nm(r.id))}</strong><p>${r.by.length?'Caught by '+esc(list(r.by.map(nm))):'Fooled everyone'}${r.f?`. ${r.f} funniest vote${r.f>1?'s':''}`:''}${r.fr?`. Tried to stitch up ${esc(nm(r.fr))}${r.hit?` and it worked`:' and failed'}`:''}</p></div></div></div>`}).join('')}${ffBox()}${react()}<h2>Scores</h2>${plus()}${scores()}${onward()}<p>1 point for a right guess, 1 for each person you fool, 2 for each funniest vote. Stitch-ups add 2 for each person who falls for it.</p>`,
@@ -222,20 +351,20 @@ closed:()=>`<h1 tabindex="-1">That's your lot</h1><p>The host closed the room.</
 };
 function draw(force){
 const sc=busy?'busy':!room?'home':G?G.sc:'busy';
-const mid=G&&['write','vote','ml'].includes(sc);
-const k=JSON.stringify([sc,G?.r,G?.q,me.ans,me.voted,sc=='lobby'&&G.pl,G?.ff?.t]);
+const mid=G&&['write','vote','ml','card','accuse'].includes(sc);
+const k=JSON.stringify([sc,G?.r,G?.q,me.ans,me.voted,sc=='lobby'&&G.pl,G?.ff?.t,me.seen,me.gdone,sc=='lobby'&&G.mode,sc!='write'&&picV]);
 if(!force&&k===view){if(mid&&$('stat'))$('stat').innerHTML=stat();return}
 const fresh=JSON.parse(view||'[]').slice(0,5).join()!==JSON.parse(k).slice(0,5).join();if(fresh)msg='';
 const f=document.activeElement,id=f?.id,at=id&&f.selectionStart;
 view=k;app.innerHTML=(V[sc]||V.closed)();
 if($('name'))$('name').value=me.n;
-if(fresh){if(['write','vote','ml','result','mlres','end'].includes(sc))try{navigator.vibrate?.(70)}catch{}scrollTo(0,0);app.querySelector('h1').focus({preventScroll:true})}
+if(fresh){if(['write','vote','ml','result','mlres','end','card','accuse','steal','impres'].includes(sc))try{navigator.vibrate?.(70)}catch{}scrollTo(0,0);app.querySelector('h1').focus({preventScroll:true})}
 else if(id&&$(id)){$(id).focus({preventScroll:true});try{$(id).setSelectionRange(at,at)}catch{}}}
 
 /* ---------- buttons ---------- */
 const named=()=>{me.n=me.n.trim();if(!me.n){fail('Enter your name first.');return false}
 if(!crypto.subtle||typeof mqtt=='undefined'){fail(crypto.subtle?"Couldn't load the game. Check your signal and refresh.":'This page has to be opened from an https:// web address.');return false}return true};
-function quit(t){const c=net;net=null;room=G=H=null;busy='';me={id:word(10),n:me.n,g:{}};save();history.replaceState(null,'',location.pathname+location.search);$('net').textContent='';view='';draw();if(t)fail(t);if(c)setTimeout(()=>c.end(true),50)}
+function quit(t){const c=net;net=null;room=G=H=null;pics={};if(t===undefined)myPic=null;sentPic=false;busy='';me={id:word(10),n:me.n,g:{}};save();history.replaceState(null,'',location.pathname+location.search);$('net').textContent='';view='';draw();if(t)fail(t);if(c)setTimeout(()=>c.end(true),50)}
 async function enter(r){room=r;busy=r.host?'Opening the room':'Finding the room';draw();
 try{await keys(r.code);const c=await open(AB.indexOf(r.code[0]));if(room!==r){c.end(true);return}
 busy='';history.replaceState(null,'','#'+r.code);if(!r.host&&!G)busy='Finding the room';wire(c);
@@ -245,14 +374,17 @@ const A={
 async make(){if(!named())return;busy='Opening the room';draw();const n=me.n;
 for(let i=0;i<B.length;i++){let c;try{c=await open(i)}catch{continue}
 if(!busy){c.end(true);return}
-room={code:AB[i]+word(6),host:true};H={p:{},used:[],own:'',vibe:'pub',rounds:5,secs:90,ff:'mix',st:{},star:0};G={gid:word(8),v:0,sc:'lobby',pl:[],pts:{},host:me.id,rd:0,rounds:5};me.n=n;
+room={code:AB[i]+word(6),host:true};H={mode:'who',lv:3,dbl:true,tri:true,p:{},used:[],own:'',vibe:'pub',rounds:5,secs:90,ff:'mix',st:{},star:0};G={mode:'who',gid:word(8),v:0,sc:'lobby',pl:[],pts:{},host:me.id,rd:0,rounds:5};me.n=n;
 await keys(room.code);history.replaceState(null,'','#'+room.code);busy='';wire(c);tell();return}
 busy='';view='';draw();fail("Couldn't connect. Check your signal and try again.")},
 join(){if(!named())return;const h=hash(),c=h.length==7?h:($('code')?.value||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length!=7||AB.indexOf(c[0])>=B.length||AB.indexOf(c[0])<0)return fail('That code should be 7 letters.');enter({code:c,host:false})},
 back(){resume(old())},
-async share(){const d={title:'Who said that?',text:'Join the game:',url:link()};if(navigator.share){try{await navigator.share(d);return}catch(e){if(e.name=='AbortError')return}}try{await navigator.clipboard.writeText(link());$('copied').textContent='Link copied. Paste it to your mates.'}catch{$('copied').textContent=link()}},
+async share(){const d={title:'Pub suspects',text:'Get in here:',url:link()};if(navigator.share){try{await navigator.share(d);return}catch(e){if(e.name=='AbortError')return}}try{await navigator.clipboard.writeText(link());$('copied').textContent='Link copied. Paste it to your mates.'}catch{$('copied').textContent=link()}},
 vibe(b){H.vibe=b.dataset.v;save();draw(1)},rounds(b){H.rounds=+b.dataset.v;save();draw(1)},secs(b){H.secs=+b.dataset.v;save();draw(1)},ffs(b){H.ff=b.dataset.v;save();draw(1)},
 fr(b){me.fr=me.fr===b.dataset.v?null:b.dataset.v;save();draw(1)},
+mode(b){H.mode=G.mode=b.dataset.v;push()},lv(b){H.lv=+b.dataset.v;save();draw(1)},dbl(){H.dbl=!H.dbl;save();draw(1)},tri(){H.tri=!H.tri;save();draw(1)},
+word(){const w=(me.w1||'').trim(),h=(me.w2||'').trim();if(!w||!h){$('wn').textContent=w?'Add a hint too.':'Enter a word first.';return}if((me.words||[]).length>=12){$('wn').textContent="That's your 12."  ;return}me.words=[...(me.words||[]),{w,h}];me.w1=me.w2='';tell();draw(1);$('w1').focus({preventScroll:true})},
+looked(){me.seen=true;tell();draw()},toacc(){G.sc='accuse';G.done=[];push()},steal(){if(!(me.gs||'').trim())return fail('Have a guess first.');me.gdone=true;tell();draw()},
 pt(b){me.f=b.dataset.v;save();draw(1)},point(){if(!me.f)return fail('Pick someone first.');me.voted=true;tell();draw()},
 re(b){if(Date.now()-flown<350)return;flown=Date.now();const i=+b.dataset.v;fly({i,id:me.id,me:1});send('/e',{i,id:me.id},false)},
 reff(){G.ff=forfeit(G.ff.id);push()},
@@ -264,15 +396,15 @@ g(b){const a=b.dataset.v,p=b.dataset.p;for(const k in me.g)if(me.g[k]===p)delete
 const o=G.a.filter(x=>x.k!==me.k).map(x=>x.k),u=G.au.filter(i=>i!==me.id),ea=o.filter(k=>!me.g[k]),ep=u.filter(i=>!Object.values(me.g).includes(i));if(ea.length==1&&ep.length==1)me.g[ea[0]]=ep[0];save();draw(1)},
 f(b){me.f=b.dataset.v;save();draw(1)},
 cast(){if(G.a.some(a=>a.k!==me.k&&!me.g[a.k]))return fail('Pick who wrote each answer.');if(!me.f)return fail('Vote for the funniest one too.');me.voted=true;tell();draw()},
-force(){if(G.sc=='write'){if(G.done.length<2)return fail('You need at least 2 answers first.');toRead()}else if(G.sc=='ml')toMl();else toResult()},
+force(){if(G.sc=='write'){if(G.done.length<2)return fail('You need at least 2 answers first.');toRead()}else if(G.sc=='card')toTalk();else if(G.sc=='accuse')toCaught();else if(G.sc=='steal')toImp('');else if(G.sc=='ml')toMl();else toResult()},
 next(){round()},finish(){G.aw=awards();G.sc='end';push()},again(){begin()},lobby(){G.sc='lobby';G.pl=roster();push()},
 async leave(b){if(!G||G.sc=='closed'||busy)return quit();
 if(!b.dataset.sure){b.dataset.sure=1;const t=b.textContent;b.textContent='Tap again to '+(room.host?'end it':'leave');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=t}},3000);return}
-if(room.host){G.sc='closed';G.v++;await send('/s',G)}else await send('/p/'+me.id,{bye:1});setTimeout(()=>quit(),250)}
+wipe(room.host?[...new Set([...Object.keys(H.p),...Object.keys(pics)])]:[me.id]);if(room.host){G.sc='closed';G.v++;await send('/s',G)}else await send('/p/'+me.id,{bye:1});setTimeout(()=>quit(),250)}
 };
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const y=scrollY,n=b.dataset.a;A[n](b);
-if(['g','f','vibe','rounds','secs','ffs','fr','pt'].includes(n)){scrollTo(0,y);[...app.querySelectorAll(`[data-a="${n}"]`)].find(x=>x.dataset.v===b.dataset.v&&x.dataset.p===b.dataset.p)?.focus({preventScroll:true})}});
-app.addEventListener('input',e=>{const t=e.target;if(t.id=='name')me.n=t.value;if(t.id=='draft')me.draft=t.value;if(t.id=='own')H.own=t.value;fail('');save()});
+if(['g','f','vibe','rounds','secs','ffs','fr','pt','mode','lv','dbl','tri','word'].includes(n)){scrollTo(0,y);[...app.querySelectorAll(`[data-a="${n}"]`)].find(x=>x.dataset.v===b.dataset.v&&x.dataset.p===b.dataset.p)?.focus({preventScroll:true})}});
+app.addEventListener('input',e=>{const t=e.target;if(t.id=='name')me.n=t.value;if(t.id=='draft')me.draft=t.value;if(t.id=='own')H.own=t.value;if(['w1','w2','gs'].includes(t.id))me[t.id]=t.value;fail('');save()});
 function resume(o){me=o.me;G=o.G;H=o.H;enter(o.room)}
 addEventListener('hashchange',()=>{if(!room){view='';draw()}});
 const o0=old();if(o0&&o0.room.code===hash()&&typeof mqtt!='undefined')resume(o0);else draw();
