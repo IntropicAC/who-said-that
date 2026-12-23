@@ -29,7 +29,7 @@ textarea{display:block;resize:vertical}::placeholder{color:inherit;opacity:.65}
 .who{display:flex;align-items:center;gap:12px;margin-top:12px}.who svg{width:48px;height:66px;flex:none}.who p{margin:0;font-size:15px}
 .card .row{margin-top:12px}
 .sc{display:grid;grid-template-columns:40px 76px minmax(0,1fr) 34px 34px;gap:8px;align-items:center;margin:6px 0;font-weight:600}.sc i{display:block;height:22px;border-radius:8px;border:2px solid #2a0a12;min-width:8px}.sc b{text-align:right}
-.err{color:var(--err);font-weight:700;min-height:26px;margin:10px 0 0}
+.err{color:#2a0a12;background:#ffd9c7;border-radius:12px;padding:10px 14px;font-weight:700;margin:12px 0 0;scroll-margin:90px}.err:empty{background:none;padding:0;min-height:12px}
 .top{display:flex;justify-content:space-between;align-items:center;font-weight:600;margin-bottom:16px}.top button{font-size:15px;min-height:44px;background:none;color:var(--ink);border-color:var(--ink)}
 .names{display:flex;justify-content:space-between;font-weight:700}
 summary{cursor:pointer;font-weight:600;padding:12px 0}
@@ -262,13 +262,14 @@ const rnd=n=>Math.floor(Math.random()*n);
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
 const AB='ABCDEFGHJKMNPQRTUVWXYZ',word=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>AB[x%22]).join('');
-// Free public message relays. The first letter of a room code says which one the room uses.
+const VER='7';
+// Free public message relays. Every phone uses all the ones it can reach, so one being blocked or down doesn't matter.
 const B=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 
 let me={id:word(10),n:'',g:{}},room=null,G=null,H=null,net=null,key,topic,view='',msg='',busy='';
 try{const n=localStorage.getItem('wst-name');if(n)me.n=n}catch{}
-const save=()=>{try{localStorage.setItem('wst-name',me.n);room?localStorage.setItem('wst-room5',JSON.stringify({room,me,G,H})):localStorage.removeItem('wst-room5')}catch{}};
-const old=()=>{try{return JSON.parse(localStorage.getItem('wst-room5'))}catch{return null}};
+const save=()=>{try{localStorage.setItem('wst-name',me.n);room?localStorage.setItem('wst-room6',JSON.stringify({room,me,G,H})):localStorage.removeItem('wst-room6')}catch{}};
+const old=()=>{try{return JSON.parse(localStorage.getItem('wst-room6'))}catch{return null}};
 const hash=()=>location.hash.slice(1).toUpperCase().replace(/[^A-Z]/g,'');
 
 /* ---------- photos: shrunk on the phone, kept in memory only, wiped from the relay when a game ends ---------- */
@@ -277,7 +278,7 @@ const okPic=p=>typeof p=='string'&&p.length<40000&&/^data:image\/jpeg;base64,[A-
 const face=i=>G?pics[G.pl[i]?.id]:null;
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const z=240,c=document.createElement('canvas');c.width=c.height=z;const k=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-k)/2,(im.height-k)/2.5,k,k,0,0,z,z);URL.revokeObjectURL(u);let q=.6,p;do{p=c.toDataURL('image/jpeg',q);q-=.12}while(p.length>26000&&q>.1);okPic(p)?ok(p):no()};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
 function sendPic(){if(!net||!room||!myPic||sentPic||!G||['end','closed'].includes(G.sc))return;sentPic=true;pics[me.id]=myPic;send('/f/'+me.id,{p:myPic})}
-function gotPic(id,d){if(!okPic(d.p)||(!pics[id]&&Object.keys(pics).length>11))return;if(id===me.id&&!myPic){myPic=d.p;sentPic=true}pics[id]=d.p;picV++;draw()}
+function gotPic(id,d){if(!okPic(d.p)||pics[id]===d.p||(!pics[id]&&Object.keys(pics).length>11))return;if(id===me.id&&!myPic){myPic=d.p;sentPic=true}pics[id]=d.p;picV++;draw()}
 function wipe(l){sentPic=false;const n=net;if(n)out=out.then(()=>{for(const id of l)n.publish(topic+'/f/'+id,'',{qos:1,retain:true})})}
 const mug=i=>S[i%8][2];
 const pav=(i,p)=>`<span class="av" style="--c:${S[i%8][0]}">${p?`<img src="${p}" alt="">`:sus(i).replace('viewBox="0 0 120 200"',`viewBox="0 ${188-mug(i)} 120 120"`)}</span>`;
@@ -293,24 +294,28 @@ $('snap').onclick=()=>{const v=$('cam').querySelector('video');if(!v.videoWidth)
 /* ---------- connection: every message is encrypted with a key made from the room code ---------- */
 async function keys(code){
 const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveBits']);
-const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('pub-suspects-3'),iterations:150000},raw,384));
+const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('pub-suspects-4'),iterations:150000},raw,384));
 key=await crypto.subtle.importKey('raw',bits.slice(0,32),'AES-GCM',false,['encrypt','decrypt']);
 topic='wst/'+[...bits.slice(32)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 let out=Promise.resolve(),inn=Promise.resolve();
 function send(t,o,keep=true){const s=JSON.stringify(o);return out=out.then(async()=>{if(!net)return;const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(s))),m=new Uint8Array(12+c.length);m.set(iv);m.set(c,12);net.publish(topic+t,mqtt.Buffer?mqtt.Buffer.from(m):m,{qos:keep?1:0,retain:keep,properties:{messageExpiryInterval:10800}})}).catch(()=>{})}
-function open(i){return new Promise((ok,no)=>{const c=mqtt.connect(B[i],{clientId:'wst'+word(14),reconnectPeriod:1500,connectTimeout:7000,protocolVersion:5,keepalive:20});const t=setTimeout(()=>{c.end(true);no()},8000);c.once('connect',()=>{clearTimeout(t);ok(c)});c.on('error',()=>{})})}
-function wire(c){net=c;
-const hello=()=>{$('net').textContent='';if(room.host){c.subscribe([topic+'/p/+',topic+'/f/+'],{qos:1});push()}else{c.subscribe([topic+'/s',topic+'/f/+'],{qos:1});tell()}sendPic()};
-c.on('connect',hello);c.on('close',()=>{if(net===c)$('net').textContent='Reconnecting...'});
+function open(){return new Promise((ok,no)=>{const cs=B.map(u=>{const c=mqtt.connect(u,{clientId:'wst'+word(14),reconnectPeriod:3000,connectTimeout:12000,protocolVersion:5,keepalive:20});c.on('error',()=>{});return c});
+const n={cs,get connected(){return cs.some(c=>c.connected)},publish(...a){for(const c of cs)if(c.connected)c.publish(...a)},end(){for(const c of cs)c.end(true)}};
+const t=setTimeout(()=>{n.end();no()},20000);for(const c of cs)c.once('connect',()=>{clearTimeout(t);ok(n)})})}
+function wire(n){net=n;
+for(const c of n.cs){const hello=()=>{if(net!==n)return;$('net').textContent='';c.subscribe([topic+(room.host?'/p/+':'/s'),topic+'/f/+'],{qos:1});room.host?push():tell();sentPic=false;sendPic()};
+c.on('connect',hello);c.on('close',()=>{if(net===n&&!n.connected)$('net').textContent='Reconnecting...'});
 c.on('message',(t,m)=>{if(!m.length)return;inn=inn.then(async()=>{let d;try{d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:m.slice(0,12)},key,m.slice(12))))}catch{return}
-if(net!==c)return;if(t.includes('/f/'))return gotPic(t.split('/').at(-1),d);room.host?hear(t.split('/').at(-1),d):state(d)}).catch(e=>console.error(e))});hello()}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&net&&!net.connected)net.reconnect()});
+if(net!==n)return;if(t.includes('/f/'))return gotPic(t.split('/').at(-1),d);room.host?hear(t.split('/').at(-1),d):state(d)}).catch(e=>console.error(e))});if(c.connected)hello()}}
+let away=0;
+function wake(ms){if(net)for(const c of net.cs){if(!c.connected)c.reconnect();else if(ms>15000)c.stream.destroy()}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else wake(Date.now()-away)});
 
 /* ---------- player side ---------- */
-const mine=()=>({n:me.n,r:me.r,ans:me.ans,k:me.k,g:me.g,f:me.f,voted:me.voted,fr:me.fr,seen:me.seen,gs:me.gdone?me.gs:null,words:me.words,sk:me.sk});
+const mine=()=>({t:me.t=Math.max((me.t||0)+1,Date.now()),n:me.n,r:me.r,ans:me.ans,k:me.k,g:me.g,f:me.f,voted:me.voted,fr:me.fr,seen:me.seen,gs:me.gdone?me.gs:null,words:me.words,sk:me.sk});
 function tell(){save();room.host?hear(me.id,mine()):send('/p/'+me.id,mine())}
 function state(d){
-if(!d||!d.sc||(G&&G.gid===d.gid&&d.v<G.v))return;
+if(!d||!d.sc||(G&&G.gid===d.gid&&d.v<=G.v))return;
 G=d;if(d.r&&d.r!==me.r){me.r=d.r;me.ans=me.k=me.f=me.fr=null;me.g={};me.voted=me.seen=me.peek=me.gdone=false;me.gs='';me.gi=me.ic=0;me.sk=null;me.draft='';me.dl=d.secs?Date.now()+d.secs*1000:0}
 if(me.gid!==d.gid+d.game){me.gid=d.gid+d.game;me.framed=false}
 if(!d.pl.some(p=>p.id===me.id)&&me.said!==d.r+d.sc){me.said=d.r+d.sc;tell()}
@@ -321,6 +326,7 @@ save();draw()}
 const str=(x,n)=>typeof x=='string'?x.trim().slice(0,n):'';
 function push(){G.v++;save();send('/s',G);const g=G;G=null;state(JSON.parse(JSON.stringify(g)))}
 function hear(id,d){
+H.last??={};if(!(d.t>(H.last[id]||0)))return;H.last[id]=d.t;
 if(d.bye)delete H.p[id];else{
 if(!H.p[id]&&Object.keys(H.p).length>=8)return;
 let n=str(d.n,12)||'Mystery guest',b=n,i=2;while(Object.keys(H.p).some(x=>x!==id&&H.p[x].n===n))n=b.slice(0,10)+' '+i++;
@@ -489,9 +495,9 @@ const ix=id=>Math.max(0,G.pl.findIndex(p=>p.id===id)),nm=id=>G.pl.find(p=>p.id==
 const btn=(a,t,c='')=>`<button data-a="${a}" class="${c}">${t}</button>`;
 const wall=(a,m)=>`<div class="wall${a.length==1?' one':''}">${a.slice(0,5).map(i=>`<figure>${sus(i,m)}</figure>`).join('')}</div>`;
 const err=()=>`<p class="err" id="err" aria-live="polite">${esc(msg)}</p>`;
-const fail=t=>{msg=t;if($('err'))$('err').textContent=t};
+const fail=t=>{msg=t;const e=$('err');if(e){e.textContent=t;if(t)e.scrollIntoView({block:'nearest'})}};
 const top=()=>`<div class="top"><span>Round ${G.rd} of ${G.rounds}</span>${btn('leave',room.host?'End game':'Leave')}</div>`;
-const link=()=>location.href.split('#')[0]+'#'+room.code;
+const link=()=>location.origin+location.pathname+'?v='+VER+'#'+room.code;
 const hostName=()=>esc(nm(G.host));
 const only=(b,t)=>room.host?b:`<p class="wait">${t}</p>`;
 const who=id=>pav(ix(id),pics[id]);
@@ -574,19 +580,17 @@ const named=()=>{me.n=me.n.trim();if(!me.n){fail('Enter your name first.');retur
 if(!crypto.subtle||typeof mqtt=='undefined'){fail(crypto.subtle?"Couldn't load the game. Check your signal and refresh.":'This page has to be opened from an https:// web address.');return false}return true};
 function quit(t){const c=net;net=null;room=G=H=null;pics={};if(t===undefined)myPic=null;sentPic=false;busy='';me={id:word(10),n:me.n,g:{}};save();history.replaceState(null,'',location.pathname+location.search);$('net').textContent='';view='';draw();if(t)fail(t);if(c)setTimeout(()=>c.end(true),50)}
 async function enter(r){room=r;busy=r.host?'Opening the room':'Finding the room';draw();
-try{await keys(r.code);const c=await open(AB.indexOf(r.code[0]));if(room!==r){c.end(true);return}
+try{await keys(r.code);const c=await open();if(room!==r){c.end(true);return}
 busy='';history.replaceState(null,'','#'+r.code);if(!r.host&&!G)busy='Finding the room';wire(c);
-if(r.host)tell();else{const w=setInterval(()=>{if(room!==r)clearInterval(w);else if(G){clearInterval(w);busy='';draw()}},150);setTimeout(()=>{if(room===r&&!G)quit("That room has closed or the code is wrong. Start a new one, or get a fresh link.")},12000)}
-draw()}catch{if(room===r)quit("Couldn't connect. Check your signal and try again.")}}
-async function bye(){wipe(room.host?[...new Set([...Object.keys(H.p),...Object.keys(pics)])]:[me.id]);if(room.host){G.sc='closed';G.v++;await send('/s',G)}else await send('/p/'+me.id,{bye:1});await new Promise(ok=>setTimeout(ok,250))}
+if(r.host)tell();else{const w=setInterval(()=>{if(room!==r)clearInterval(w);else if(G){clearInterval(w);busy='';draw()}},150);setTimeout(()=>{if(room===r&&!G)quit("Couldn't find that room. It may have closed. Ask for a fresh link, and make sure the host has the game open.")},20000)}
+draw()}catch{if(room===r)quit("Couldn't connect. Try switching between Wi-Fi and mobile data.")}}
+async function bye(){wipe(room.host?[...new Set([...Object.keys(H.p),...Object.keys(pics)])]:[me.id]);if(room.host){G.sc='closed';G.v++;await send('/s',G)}else await send('/p/'+me.id,{bye:1,t:Date.now()+5});await new Promise(ok=>setTimeout(ok,250))}
 const A={
 async make(){if(!named())return;busy='Opening the room';draw();const n=me.n;
-for(let i=0;i<B.length;i++){let c;try{c=await open(i)}catch{continue}
-if(!busy){c.end(true);return}
-room={code:AB[i]+word(6),host:true};H={mode:'blag',bt:'mix',lv:3,dbl:true,tri:true,p:{},used:[],own:'',vibe:'pub',rounds:5,secs:90,ff:'mix',st:{},star:0};G={mode:'blag',gid:word(8),v:0,sc:'lobby',pl:[],pts:{},host:me.id,rd:0,rounds:5};me.n=n;
-await keys(room.code);history.replaceState(null,'','#'+room.code);busy='';wire(c);tell();return}
-busy='';view='';draw();fail("Couldn't connect. Check your signal and try again.")},
-join(){if(!named())return;const h=hash(),c=h.length==7?h:($('code')?.value||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length!=7||AB.indexOf(c[0])>=B.length||AB.indexOf(c[0])<0)return fail('That code should be 7 letters.');enter({code:c,host:false})},
+try{const c=await open();if(!busy){c.end(true);return}
+room={code:word(7),host:true};H={mode:'blag',bt:'mix',lv:3,dbl:true,tri:true,p:{},used:[],own:'',vibe:'pub',rounds:5,secs:90,ff:'mix',st:{},star:0};G={mode:'blag',gid:word(8),v:0,sc:'lobby',pl:[],pts:{},host:me.id,rd:0,rounds:5};me.n=n;
+await keys(room.code);history.replaceState(null,'','#'+room.code);busy='';wire(c);tell()}catch{busy='';view='';draw();fail("Couldn't connect. Try switching between Wi-Fi and mobile data.")}},
+join(){if(!named())return;const h=hash(),c=h.length==7?h:($('code')?.value||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length!=7)return fail('That code should be 7 letters.');enter({code:c,host:false})},
 back(){resume(old())},
 async share(){const d={title:'Pub suspects',text:'Get in here:',url:link()};if(navigator.share){try{await navigator.share(d);return}catch(e){if(e.name=='AbortError')return}}try{await navigator.clipboard.writeText(link());$('copied').textContent='Link copied. Paste it to your mates.'}catch{$('copied').textContent=link()}},
 vibe(b){H.vibe=b.dataset.v;save();draw(1)},rounds(b){H.rounds=+b.dataset.v;save();draw(1)},secs(b){H.secs=+b.dataset.v;save();draw(1)},ffs(b){H.ff=b.dataset.v;save();draw(1)},
@@ -618,6 +622,7 @@ if(['bt','fav','vibe','rounds','secs','ffs','fr','pt','mode','lv','dbl','tri','w
 app.addEventListener('input',e=>{const t=e.target;if(t.id=='name')me.n=t.value;if(t.id=='draft')me.draft=t.value;if(t.id=='own')H.own=t.value;if(['w1','w2','gs'].includes(t.id))me[t.id]=t.value;fail('');save()});
 function resume(o){me=o.me;G=o.G;H=o.H;enter(o.room)}
 addEventListener('hashchange',async()=>{const h=hash();if(room){if(h.length!=7||h===room.code)return;if(G&&G.sc!='closed'&&!busy)await bye();quit();history.replaceState(null,'','#'+h)}view='';draw()});
+fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+VER&&!location.search.includes('v='+t))location.replace(location.pathname+'?v='+t+location.hash)}).catch(()=>{});
 const o0=old();if(o0&&o0.room.code===hash()&&typeof mqtt!='undefined')resume(o0);else draw();
 }
 </script>
