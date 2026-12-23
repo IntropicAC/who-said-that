@@ -53,6 +53,8 @@ summary{cursor:pointer;font-weight:600;padding:12px 0}
 #cam{position:fixed;inset:0;z-index:9;background:#2a0a12;color:#fff3dc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:20px}#cam[hidden]{display:none}#cam video{width:min(82vw,52vh);aspect-ratio:1;border-radius:50%;object-fit:cover;border:6px solid #ffc933;transform:scaleX(-1);background:#000}#cam .go{position:static;margin:0}#cam div{width:min(100%,360px);display:grid;gap:12px}
 .ans.many{gap:6px}.ans.many button{font-size:16px;min-height:44px;padding:6px 12px}
 .lv{border:2px solid var(--line);border-radius:14px;padding:9px 14px;margin:6px 0;font-weight:600}
+select{width:100%;font:inherit;font-weight:600;color:var(--cink);background:var(--card);border:2px solid var(--edge);border-radius:14px;min-height:50px;padding:8px 12px}
+#cfind{margin:6px 0 4px}.cd{background:var(--card);color:var(--cink);border-radius:16px;padding:12px 14px;margin-top:8px}.cd p{margin:0;font-weight:700;line-height:1.3;overflow-wrap:anywhere}.cd small{display:block;font-size:14px;line-height:1.35;margin-top:3px;overflow-wrap:anywhere}.cd .row{margin-top:8px}.cd button{min-height:44px;padding:4px 10px;font-size:15px}.cd.out{background:none;color:var(--ink);border:2px dashed var(--line)}.cd.out p{text-decoration:line-through;font-weight:400}
 details.st{margin-top:12px;border-top:2px solid var(--line)}
 .wait{font-weight:700;margin-top:22px}#net{position:sticky;top:0;z-index:2;background:var(--ink);color:var(--bg);text-align:center;font-weight:700}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -264,7 +266,7 @@ const rnd=n=>Math.floor(Math.random()*n);
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
 const AB='ABCDEFGHJKMNPQRTUVWXYZ',word=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>AB[x%22]).join('');
-const VER='10';
+const VER='11';
 // Free public message relays. Every phone uses all the ones it can reach, so one being blocked or down doesn't matter.
 const B=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 
@@ -351,20 +353,27 @@ else if(G.sc=='ml'){G.done=ids().filter(did);if(G.done.length===ids().length)ret
 push()}
 function pick(){
 const v=H.vibe,own=H.own.split('\n').map(s=>s.trim()).filter(Boolean).map(s=>s.replace(/\bNAME\b/g,'{n}'));
-const base=v=='warm'?P.warm:v=='pub'?P.pub:[...P.filthy,...P.filthy,...P.pub];
+const pool=v=='warm'?deck('warm'):v=='pub'?deck('pub'):[...deck('filthy'),...deck('filthy'),...deck('pub')];
 let a=own.filter(x=>!H.used.includes(x));
-if(!a.length||Math.random()<.4)a=fresh(base);
-const p=a[rnd(a.length)];H.used.push(p);H.star=(H.star+1)%G.pl.length;
+if(!a.length||Math.random()<.4)a=fresh(pool);
+const p=one(a);H.cq=own.includes(p)?null:p;H.used.push(p);H.star=(H.star+1)%G.pl.length;
 return ideas(fill(p,G.pl[H.star].id),fill(mix(GEN).slice(0,5).join('/'),G.pl[H.star].id).split('/'))}
 function ideas(t,extra){const [q,i]=t.split('~');G.id=[...(i?i.split('/'):[]),...extra];return q}
+/* ---------- your edits to the cards: loved, binned and added. Saved on this phone only ---------- */
+let E={love:[],bin:[],add:{}};try{const x=JSON.parse(localStorage.getItem('wst-cards'));if(x&&x.add)E={love:x.love||[],bin:x.bin||[],add:x.add}}catch{}
+const saveE=()=>{try{localStorage.setItem('wst-cards',JSON.stringify(E))}catch{}};
+const base=k=>({rule:F.rule,dare:F.dare,drink:F.drink,warm:P.warm,pub:P.pub,filthy:P.filthy,mate:MATE,matex:MATEX,fact:FACT,ml:ML,word:W.map(w=>w.join('|'))})[k];
+const every=k=>[...(E.add[k]||[]),...base(k)];
+const deck=k=>{const a=every(k).filter(t=>!E.bin.includes(t));return a.length?a:base(k)};
+const one=a=>{const l=a.filter(t=>E.love.includes(t));return l.length&&Math.random()<.35?l[rnd(l.length)]:a[rnd(a.length)]};
 function fresh(b){let a=b.filter(x=>!H.used.includes(x));if(!a.length){H.used=H.used.filter(x=>!b.includes(x));a=b}return a}
 function fill(p,id){const o=mix(G.pl.filter(x=>x.id!==id)),v={a:nm(id),n:p.includes('{a}')?o[0]?.n:nm(id),m:p.includes('{a}')?o[1]?.n||'the pint':o[0]?.n};return p.replace(/\{([anm])\}/g,(_,k)=>v[k]||'someone')}
-function forfeit(id){if(H.ff=='off')return null;const pool=H.ff=='mix'?[F.rule,F.rule,F.dare,F.drink][rnd(4)]:F[H.ff],a=fresh(pool),t=a[rnd(a.length)];H.used.push(t);return {id,t:fill(t,id),rule:F.rule.includes(t)}}
+function forfeit(id){if(H.ff=='off')return null;const pool=deck(H.ff=='mix'?['rule','rule','dare','drink'][rnd(4)]:H.ff),a=fresh(pool),t=one(a);H.cf=t;H.used.push(t);return {id,t:fill(t,id),rule:every('rule').includes(t)}}
 function gain(g){const x=G.last?2:1;for(const id in g){g[id]*=x;G.pts[id]=(G.pts[id]||0)+g[id]}G.gain=g}
 function round(){G.pl=roster();for(const p of G.pl)G.pts[p.id]??=0;G.rd++;G.r=word(6);G.last=G.rd===G.rounds;if(G.ff?.rule)G.live=[...(G.live||[]),G.ff.t].slice(-2);G.ff=G.gain=G.bd=null;G.done=[];G.a=G.res=null;
 if(G.mode=='imp')return impRound();
 G.subj=G.tr=G.tk=null;if(G.mode=='blag'){blagQ(true);G.sc='write';G.secs=H.secs;return push()}
-if(G.rd%3===2&&!G.last){const a=fresh(ML),t=a[rnd(a.length)];H.used.push(t);G.q='Who is most likely to '+t+'?';G.sc='ml';G.secs=0}
+if(G.rd%3===2&&!G.last){const a=fresh(deck('ml')),t=one(a);H.cq=t;H.used.push(t);G.q='Who is most likely to '+t+'?';G.sc='ml';G.secs=0}
 else{G.q=pick();G.sc='write';G.secs=H.secs}push()}
 const W=`Pint|A drink|Has a head|Goes down easily
 Kebab|Takeaway food|Eaten standing up|Regretted by morning
@@ -442,8 +451,8 @@ Volcano|Natural feature|Very hot|Can go off any time
 Selfie|Type of photo|Done with a phone|Arm out`.split('\n').map(x=>x.split('|'));
 function impRound(){const n=G.pl.length,x=Math.random();let c=1;if(H.tri&&x<.15)c=n;else if(H.dbl&&x>=.15&&x<.42)c=2;
 let word,hint,own=null;const mine=[];for(const p of G.pl)for(const w of H.p[p.id].words)if(!H.used.includes('w:'+w.w))mine.push({...w,id:p.id});
-if(c<n&&mine.length&&Math.random()<.5){own=mine[rnd(mine.length)];word=own.w;hint=own.h;H.used.push('w:'+word)}
-else{const l=H.lv<3?H.lv:rnd(3),a=W.filter(w=>!H.used.includes('w:'+w[0])),b=a.length?a:W,w=b[rnd(b.length)];if(!a.length)H.used=H.used.filter(u=>!u.startsWith('w:'));H.used.push('w:'+w[0]);word=w[0];hint=w[l+1]}
+if(c<n&&mine.length&&Math.random()<.5){H.cq=null;own=mine[rnd(mine.length)];word=own.w;hint=own.h;H.used.push('w:'+word)}
+else{const l=H.lv<3?H.lv:rnd(3),WW=deck('word'),a=WW.filter(w=>!H.used.includes('w:'+w.split('|')[0])),b=a.length?a:WW,raw=one(b),w=raw.split('|');H.cq=raw;if(!a.length)H.used=H.used.filter(u=>!u.startsWith('w:'));H.used.push('w:'+w[0]);word=w[0];hint=w[l+1]}
 H.word=word;H.hint=hint;H.by=own&&own.id;H.imps=mix(G.pl.map(p=>p.id).filter(id=>!own||id!==own.id)).slice(0,c);
 G.cards={};for(const p of G.pl){const im=H.imps.includes(p.id);G.cards[p.id]={im,t:im?hint:word,s:im&&c===n&&/^(alex|alexander|steven|stephen|steve)\b/i.test(p.n)}}
 G.first=G.pl[rnd(n)].id;G.caught=G.ans=null;G.q='';G.secs=0;G.sc='card';push()}
@@ -459,11 +468,11 @@ for(const id of H.imps)if(id!==G.caught){g[id]+=2;st(id,'sly')}else if(ok){g[id]
 gain(g);const crew=G.pl.map(p=>p.id).filter(i=>!H.imps.includes(i)),m=Math.min(...crew.map(i=>g[i]));
 G.ff=forfeit(all?mix(H.imps)[0]:G.caught&&!ok?G.caught:mix(crew.filter(i=>g[i]===m))[0]);
 G.ans={imps:H.imps,w:H.word,h:H.hint,by:H.by,gs,ok,all};G.sc='impres';push()}
-function begin(){G.live=[];G.mode=H.mode;H.st={};G.game=word(4);G.aw=null;G.pts={};G.rd=0;G.rounds=H.rounds;H.star=rnd(8);round()}
+function begin(){G.live=[];G.ff=null;G.mode=H.mode;H.st={};G.game=word(4);G.aw=null;G.pts={};G.rd=0;G.rounds=H.rounds;H.star=rnd(8);round()}
 const tidy=t=>{t=t.trim().replace(/[.\s]+$/,'');return t.charAt(0).toUpperCase()+t.slice(1)};
 function blagQ(next){if(next)G.kind=H.bt=='mix'?(G.rd%2?'mate':'fact'):H.bt;
-if(G.kind=='mate'){if(next)H.bs=((H.bs??rnd(8))+1)%G.pl.length;const s=G.pl[H.bs%G.pl.length].id,a=fresh(H.vibe=='filthy'?[...MATEX,...P.filthy]:[...MATE,...P.pub]),t=a[rnd(a.length)];H.used.push(t);G.subj=G.tr=null;G.q=ideas(fill(t,s),fill(mix(GENM).slice(0,5).join('/'),s).split('/'))}
-else{const a=fresh(FACT),t=a[rnd(a.length)];H.used.push(t);G.subj=null;const [q,i]=t.split('~'),l=i.split('/');G.q=q;G.tr=l[0];G.id=mix(l.slice(1))}}
+if(G.kind=='mate'){if(next)H.bs=((H.bs??rnd(8))+1)%G.pl.length;const s=G.pl[H.bs%G.pl.length].id,a=fresh(H.vibe=='filthy'?[...deck('matex'),...deck('filthy')]:[...deck('mate'),...deck('pub')]),t=one(a);H.cq=t;H.used.push(t);G.subj=G.tr=null;G.q=ideas(fill(t,s),fill(mix(GENM).slice(0,5).join('/'),s).split('/'))}
+else{const a=fresh(deck('fact')),t=one(a);H.cq=t;H.used.push(t);G.subj=null;const [q,i]=t.split('~'),l=i.split('/');G.q=q;G.tr=l[0];G.id=mix(l.slice(1))}}
 function toSpot(){const w=ids().filter(wrote);if(G.subj&&!w.includes(G.subj))return A.skip();H.auth={};w.forEach(id=>H.auth[H.p[id].k]=id);const a=w.map(id=>({k:H.p[id].k,t:tidy(H.p[id].ans)}));
 if(G.kind=='mate')H.tk=null;else{H.tk=word(8);a.push({k:H.tk,t:G.tr})}G.a=mix(a);G.sc='spot';G.done=[];push()}
 function toFun(){const res={},g={};for(const p of G.pl)g[p.id]=0;for(const a of G.a)res[a.k]={id:H.auth[a.k],by:[]};
@@ -511,8 +520,9 @@ const badges=()=>G.bd?.length?`<div class="bd">${G.bd.map(b=>`<div>${who(b.l[0])
 const faces=(act,l,cur,self)=>`<div class="grid${l.length>4?' many':''}">${l.map(p=>`<button data-a="${act}" data-v="${esc(p.id)}" aria-pressed="${cur===p.id}">${who(p.id)}${self&&p.id===me.id?'Me, honestly':esc(p.n)}</button>`).join('')}</div>`;
 const picks=()=>`<div class="ans${G.a.length>5?' many':''}">${G.a.map(a=>a.k===me.k?`<button aria-disabled="true">${esc(a.t)} (yours)</button>`:`<button data-a="fav" data-v="${esc(a.k)}" aria-pressed="${me.f===a.k}">${esc(a.t)}</button>`).join('')}</div><p id="stat" aria-live="polite">${stat()}</p>${room.host?btn('force','Carry on without them'):''}${err()}`;
 function mineToGuess(){const i=G.a.findIndex(a=>a.k===me.k),n=G.a.length;if(i<0)return G.a.slice(0,3);return Array.from({length:Math.min(n-1,3)},(_,j)=>G.a[(i+1+j)%n])}
-const ffBox=()=>ffNow()+(G.live?.length?`<h2>Still in play</h2>${G.live.map(t=>`<p class="lv">${esc(t)}</p>`).join('')}`:'');
-const ffNow=()=>G.ff?`<div class="ff"><h2>Forfeit for ${esc(nm(G.ff.id))}</h2><p class="say">${esc(G.ff.t)}</p>${G.ff.rule?'<p>Keep it up until two newer rules replace it.</p>':''}${G.ff.t.includes('sip')?'<p>Soft drinks count.</p>':''}${room.host?btn('reff','Pick a different one'):''}</div>`:'';
+const ffBox=()=>ffNow()+(G.live?.length?`<h2>Still in play</h2>${G.live.map(t=>`<p class="lv">${esc(t)}</p>`).join('')}`:'')+(room.host&&H.cq?`<h2>${G.mode=='imp'?'Good word?':'Good question?'}</h2><div class="row">${rate(H.cq)}</div>`:'');
+const rate=t=>`<button data-a="love" data-v="${esc(t)}" aria-pressed="${E.love.includes(t)}">Love it</button><button data-a="bin" data-v="${esc(t)}" aria-pressed="${E.bin.includes(t)}">${E.bin.includes(t)?'Binned':'Bin it'}</button>`;
+const ffNow=()=>G.ff?`<div class="ff"><h2>Forfeit for ${esc(nm(G.ff.id))}</h2><p class="say">${esc(G.ff.t)}</p>${G.ff.rule?'<p>Keep it up until two newer rules replace it.</p>':''}${G.ff.t.includes('sip')?'<p>Soft drinks count.</p>':''}${room.host?`<div class="row">${btn('reff','Different one')}${H.cf?rate(H.cf):''}</div>`:''}</div>`:'';
 const flag=()=>G.last?'<span class="tag">Final round: double points</span>':'';
 const onward=()=>only(btn(G.rd<G.rounds?'next':'finish',G.rd<G.rounds?'Next round':'See who won','go'),'Waiting for '+hostName()+' to carry on.');
 const opts=(a,cur,l)=>`<div class="row">${l.map(([k,t])=>`<button data-a="${a}" data-v="${k}" aria-pressed="${cur==k}">${t}</button>`).join('')}</div>`;
@@ -525,7 +535,7 @@ app.addEventListener('pointerdown',e=>{const c=e.target.closest('#card');if(!c)r
 for(const x of['pointerup','pointercancel','lostpointercapture'])app.addEventListener(x,()=>$('card')&&cardShow(false));
 app.addEventListener('contextmenu',e=>{if(e.target.closest('#card'))e.preventDefault()});
 app.addEventListener('keydown',e=>{if(e.target.id=='card'&&(e.key==' '||e.key=='Enter')){e.preventDefault();cardShow(true)}});app.addEventListener('keyup',e=>{if(e.target.id=='card')cardShow(false)});
-app.addEventListener('change',e=>{if(e.target.id=='pic'&&e.target.files[0])usePic(e.target.files[0])});
+app.addEventListener('change',e=>{if(e.target.id=='deck'){cs={k:e.target.value};msg='';draw(1);return}if(e.target.id=='pic'&&e.target.files[0])usePic(e.target.files[0])});
 setInterval(()=>{const c=$('clock');if(!G||G.sc!='write'||!me.dl)return;const l=Math.ceil((me.dl-Date.now())/1000);if(c)c.textContent=l>0?l+' seconds left':'Time is up';
 if(l<=0&&!me.ans&&(me.draft||'').trim())A.lock();
 if(l<-3&&room?.host){me.dl=0;if(G.done.length>1)toRead();else if(c)c.textContent='No rush then'}},500);
@@ -533,9 +543,34 @@ function qr(){try{const q=qrcode(0,'M');q.addData(link());q.make();return `<div 
 const waiting=t=>`${top()}<h1 tabindex="-1">${t}</h1>${wall([ix(me.id)])}<p id="stat" aria-live="polite">${stat()}</p>${room.host?btn('force','Carry on without them'):''}${err()}`;
 const stat=()=>{const w=G.pl.filter(p=>!(G.done||[]).includes(p.id)).map(p=>p.n);return w.length?'Waiting for '+esc(list(w)):'Everyone is in'};
 const nameBox=`<h2><label for="name">Your name</label></h2><input id="name" maxlength="12" autocomplete="off" placeholder="What do they call you?">`;
+const DECKS=[['Forfeits',[['rule','Rules that last'],['dare','Dares'],['drink','Sips']]],['Blag',[['mate','About us'],['matex','About us, filthy'],['fact','Daft facts']]],['Blag and Who said that?',[['pub','Pub banter'],['filthy','Filthy']]],['Who said that?',[['warm','Warm-up'],['ml','Point the finger']]],['Impostor',[['word','Secret words']]]];
+const HELP={f:'Write NAME for whoever does it and MATE for another player.',q:'Write NAME for a random player and MATE for another. Ideas are what people get when they are stuck, one per line.',fact:'The first line is the real answer. Fake ones go underneath, one per line.',ml:'Finish the sentence: who is most likely to...',word:'Put three hints underneath: easy, medium, then hard.'};
+const kind=k=>['rule','dare','drink'].includes(k)?'f':['fact','ml','word'].includes(k)?k:'q';
+let cs=null;
+const shown=(k,t)=>kind(k)=='f'?t.replace(/\{a\}/g,'NAME').replace(/\{n\}/g,'MATE').replace(/\{m\}/g,'MATE2'):t.replace(/\{n\}/g,'NAME').replace(/\{m\}/g,'MATE');
+const parts=(k,t)=>{const x=shown(k,t);if(k=='word'){const [a,...b]=x.split('|');return [a,b]}const [a,b]=x.split('~');return [a,b?b.split('/'):[]]};
+function pack(k,a,b){const c=x=>x.trim().replace(/[~|]/g,' ').replace(/\//g,'⁄').replace(/[{}]/g,''),f=kind(k);a=c(a);b=b.split('\n').map(c).filter(Boolean);if(!a)return [null,'Write something first.'];
+const nm=x=>f=='f'?x.replace(/\bMATE2\b/g,'{m}').replace(/\bMATE\b/g,'{n}').replace(/\bNAME\b/g,'{a}'):x.replace(/\bNAME\b/g,'{n}').replace(/\bMATE\b/g,'{m}');
+if(f=='f'){let t=nm(a);if(/\{[nm]\}/.test(t)&&!t.includes('{a}'))t='{a}: '+t;return [t]}
+if(f=='ml')return [a.replace(/^who('s| is) most likely to\s+/i,'').replace(/\?+$/,'')];
+if(f=='word'){if(!b.length)return [null,'Add at least one hint.'];while(b.length<3)b.push(b.at(-1));return [[a,...b.slice(0,3)].join('|')]}
+if(f=='fact'&&b.length<2)return [null,'Add the real answer and at least one fake.'];
+return [nm(a)+(b.length?'~'+b.map(nm).join('/'):'')]}
+const deckName=k=>{for(const [g,l] of DECKS)for(const [x,n] of l)if(x===k)return g+': '+n};
+function myPicks(){const o=[];for(const [h,l] of [['LOVED',E.love],['BINNED',E.bin]])if(l.length){o.push(h);for(const [,d] of DECKS)for(const [k] of d){const m=every(k).filter(t=>l.includes(t));if(m.length)o.push(deckName(k),...m.map(t=>'- '+parts(k,t)[0]))}o.push('')}
+const ad=Object.keys(E.add).filter(k=>E.add[k].length);if(ad.length){o.push('ADDED OR EDITED');for(const k of ad)o.push(deckName(k),...E.add[k].map(t=>{const [a,b]=parts(k,t);return '- '+a+(b.length?' ('+b.join(' / ')+')':'')}))}
+return o.length?'My Pub suspects picks\n\n'+o.join('\n').trim():''}
+function cardRow(k,t){const [a,b]=parts(k,t),out=E.bin.includes(t),q=`data-v="${esc(t)}"`;return `<div class="cd${out?' out':''}"><p>${esc(a)}</p>${b.length?`<small>${k=='fact'?'<b>'+esc(b[0])+'</b>. Fakes: '+esc(b.slice(1).join(', ')):esc(b.join(' / '))}</small>`:''}<div class="row">${out?`<button data-a="bin" ${q}>Put it back</button>`:`<button data-a="love" ${q} aria-pressed="${E.love.includes(t)}">Love</button><button data-a="edit" ${q}>Edit</button><button data-a="bin" ${q}>Bin</button>`}</div></div>`}
 const V={
+cards:()=>{const k=cs.k,f=kind(k),all=every(k),find=(cs.cfind||'').toLowerCase(),hit=all.filter(t=>shown(k,t).toLowerCase().includes(find)),live=hit.filter(t=>!E.bin.includes(t)).sort((a,b)=>E.love.includes(b)-E.love.includes(a)),out=hit.filter(t=>E.bin.includes(t)),two=f!='f'&&f!='ml';
+return `<div class="top"><span>${live.length} in play</span>${btn('shut','Done')}</div><h1 tabindex="-1">Your cards</h1><p>Loved ones come up more, binned ones never do. The host's cards are the ones that get used.</p>
+<select id="deck" aria-label="Which cards">${DECKS.map(([g,l])=>`<optgroup label="${g}">${l.map(([x,n])=>`<option value="${x}"${x==k?' selected':''}>${g=='Forfeits'?'Forfeits':g}: ${n}</option>`).join('')}</optgroup>`).join('')}</select>
+<div class="card" id="form"><p><strong>${cs.edit?'Edit this one':'Add your own'}</strong></p><p class="fine">${HELP[f]}</p><textarea id="c1" rows="2" maxlength="180" aria-label="${f=='f'?'Forfeit':f=='word'?'Word':'Question'}" placeholder="${{f:'NAME has to end every sentence with...',q:'What would NAME get barred for?',fact:'A strange question',ml:'...get lost on the way home',word:'Secret word'}[f]}">${esc(cs.c1||'')}</textarea>${two?`<textarea id="c2" rows="3" maxlength="400" style="margin-top:8px" aria-label="${f=='fact'?'Answers':f=='word'?'Hints':'Ideas'}, one per line" placeholder="${{q:'Ideas, one per line (optional)',fact:'Real answer\nFake answer\nFake answer',word:'Easy hint\nMedium hint\nHard hint'}[f]}">${esc(cs.c2||'')}</textarea>`:''}${err()}<div class="row">${btn('keep',cs.edit?'Save changes':'Add it')}${cs.edit?btn('drop','Cancel'):''}</div></div>
+<div class="row" style="margin-top:14px">${btn('copy','Copy my picks')}</div><p id="cpd" aria-live="polite"></p>
+<input id="cfind" type="search" autocomplete="off" aria-label="Search these cards" placeholder="Search these" value="${esc(cs.cfind||'')}">
+${live.map(t=>cardRow(k,t)).join('')}${out.length?`<h2>Binned</h2>${out.map(t=>cardRow(k,t)).join('')}`:''}`},
 home:()=>{const h=hash(),o=old();return h.length==7?`<h1 tabindex="-1">Pub suspects</h1><p>You've been invited to room ${h}.</p>${wall([0,1,2])}${nameBox}${picBox()}${err()}${btn('join','Join the room','go')}<p>${btn('make','Start a new room instead')}</p>${o&&o.room.code!==h?`<p>${btn('back','Go back to room '+esc(o.room.code))}</p>`:''}`:
-`<h1 tabindex="-1">Pub suspects</h1><p>Three games, everyone on their own phone. Lie, blame your mates, deny everything.</p>${wall([0,1,2])}${o?`<p>${btn('back','Go back to room '+esc(o.room.code),'go')}</p>`:''}${nameBox}${picBox()}${err()}${btn('make','Start a new room','go')}<h2><label for="code">Or join with a code</label></h2><div class="pl"><input id="code" maxlength="7" autocapitalize="characters" autocomplete="off" placeholder="7 letters">${btn('join','Join')}</div>`},
+`<h1 tabindex="-1">Pub suspects</h1><p>Three games, everyone on their own phone. Lie, blame your mates, deny everything.</p>${wall([0,1,2])}${o?`<p>${btn('back','Go back to room '+esc(o.room.code),'go')}</p>`:''}${nameBox}${picBox()}${err()}${btn('make','Start a new room','go')}<p>${btn('cards','Edit questions and forfeits')}</p><h2><label for="code">Or join with a code</label></h2><div class="pl"><input id="code" maxlength="7" autocapitalize="characters" autocomplete="off" placeholder="7 letters">${btn('join','Join')}</div>`},
 busy:()=>`<h1 tabindex="-1">${esc(busy)}</h1>${wall([1])}<p>${btn('leave','Cancel')}</p>`,
 lobby:()=>`<h1 tabindex="-1">${room.host?'Get them in':"You're in"}</h1>${wall(G.pl.map((_,i)=>i))}<p><strong>${G.pl.length} in the room:</strong> ${esc(list(G.pl.map(p=>p.n)))}</p>
 ${room.host?`${btn('share','Share the link','go')}<p id="copied" aria-live="polite"></p>${qr()}<p style="text-align:center">Or scan this. Room code: <strong>${room.code}</strong></p>
@@ -543,7 +578,7 @@ ${room.host?`${btn('share','Share the link','go')}<p id="copied" aria-live="poli
 ${H.mode=='imp'?`<h2>Impostor's hint</h2>${opts('lv',H.lv,[[0,'Easy'],[1,'Medium'],[2,'Hard'],[3,'Mixed']])}<h2>Surprise rounds</h2><div class="row"><button data-a="dbl" aria-pressed="${H.dbl}">Two impostors</button><button data-a="tri" aria-pressed="${H.tri}">All impostors</button></div>${wordBox()}`:''}
 ${H.mode=='blag'?`<h2>Questions</h2>${opts('bt',H.bt,[['mix','Mix'],['mate','About us'],['fact','Daft facts']])}`:''}
 ${H.mode!='imp'?`<h2>How filthy?</h2>${opts('vibe',H.vibe,[['warm','Warm-up'],['pub','Pub banter'],['filthy','Filthy']])}
-`:''}<h2>Forfeits</h2>${opts('ffs',H.ff,[['mix','Mix'],['rule','Rules'],['dare','Dares'],['drink','Sips'],['off','Off']])}
+`:''}<h2>Questions and forfeits</h2><div class="row">${btn('cards','Edit them')}</div><h2>Forfeits</h2>${opts('ffs',H.ff,[['mix','Mix'],['rule','Rules'],['dare','Dares'],['drink','Sips'],['off','Off']])}
 ${H.mode!='imp'?`<h2>Time to answer</h2>${opts('secs',H.secs,[[60,'60 secs'],[90,'90 secs'],[0,'No limit']])}`:''}
 <h2>Rounds</h2>${opts('rounds',H.rounds,[[3,3],[5,5],[8,8]])}
 ${H.mode=='who'?`<h2><label for="own">Your own prompts (optional)</label></h2><textarea id="own" rows="3" placeholder="One per line. Write NAME to drop in a player">${esc(H.own)}</textarea>`:''}
@@ -567,7 +602,7 @@ end:()=>{const s=G.pl.map(p=>G.pts[p.id]||0),m=Math.max(...s),w=G.pl.map((_,i)=>
 closed:()=>`<h1 tabindex="-1">That's your lot</h1><p>The host closed the room.</p>${wall([0,1,2])}${btn('leave','Back to the start','go')}`
 };
 function draw(force){
-const sc=busy?'busy':!room?'home':G?G.sc:'busy';
+const sc=busy?'busy':cs?'cards':!room?'home':G?G.sc:'busy';
 const mid=G&&['write','vote','ml','card','accuse','read','spot'].includes(sc);
 const k=JSON.stringify([sc,G?.r,G?.q,me.ans,me.voted,sc=='lobby'&&G.pl,G?.ff?.t,me.seen,me.gdone,sc=='lobby'&&G.mode,sc!='write'&&picV]);
 if(!force&&k===view){if(mid&&$('stat'))$('stat').innerHTML=stat();return}
@@ -581,7 +616,7 @@ else if(id&&$(id)){$(id).focus({preventScroll:true});try{$(id).setSelectionRange
 /* ---------- buttons ---------- */
 const named=()=>{me.n=me.n.trim();if(!me.n){fail('Enter your name first.');return false}
 if(!crypto.subtle||typeof mqtt=='undefined'){fail(crypto.subtle?"Couldn't load the game. Check your signal and refresh.":'This page has to be opened from an https:// web address.');return false}return true};
-function quit(t){const c=net;net=null;room=G=H=null;pics={};if(t===undefined)myPic=null;sentPic=false;busy='';me={id:word(10),n:me.n,g:{}};save();history.replaceState(null,'',location.pathname+location.search);$('net').textContent='';view='';draw();if(t)fail(t);if(c)setTimeout(()=>c.end(true),50)}
+function quit(t){cs=null;const c=net;net=null;room=G=H=null;pics={};if(t===undefined)myPic=null;sentPic=false;busy='';me={id:word(10),n:me.n,g:{}};save();history.replaceState(null,'',location.pathname+location.search);$('net').textContent='';view='';draw();if(t)fail(t);if(c)setTimeout(()=>c.end(true),50)}
 async function enter(r){room=r;busy=r.host?'Opening the room':'Finding the room';draw();
 try{await keys(r.code);const c=await open();if(room!==r){c.end(true);return}
 busy='';history.replaceState(null,'','#'+r.code);if(!r.host&&!G)busy='Finding the room';wire(c);
@@ -606,6 +641,15 @@ reff(){G.ff=forfeit(G.ff.id);push()},
 start(){if(G.pl.length<3)return fail('You need at least 3 people in the room.');begin()},
 skip(){if(G.mode=='blag')blagQ(false);else G.q=pick();G.r=word(6);G.done=[];push()},
 lock(){const v=(me.draft||'').trim();if(!v)return fail('Write something first.');if(G.mode=='blag'&&G.tr&&norm(v)===norm(G.tr))return fail("That's the real answer! Make up a lie instead.");me.ans=v;me.k=word(8);if(me.fr)me.framed=true;tell();draw()},
+cards(){cs={k:H?.mode=='imp'?'word':H?.mode=='who'?'pub':'mate'};draw()},shut(){cs=null;draw()},
+love(b){const t=b.dataset.v,i=E.love.indexOf(t);i<0?E.love.push(t):E.love.splice(i,1);E.bin=E.bin.filter(x=>x!==t);saveE();draw(1)},
+bin(b){const t=b.dataset.v,i=E.bin.indexOf(t);i<0?E.bin.push(t):E.bin.splice(i,1);E.love=E.love.filter(x=>x!==t);saveE();draw(1)},
+edit(b){const [a,l]=parts(cs.k,b.dataset.v);cs.edit=b.dataset.v;cs.c1=a;cs.c2=l.join('\n');msg='';draw(1);$('form').scrollIntoView({block:'center'});$('c1').focus({preventScroll:true})},
+drop(){cs.edit=null;cs.c1=cs.c2='';msg='';draw(1)},
+keep(){const [t,why]=pack(cs.k,cs.c1||'',cs.c2||'');if(!t)return fail(why);const l=E.add[cs.k]??=[];
+if(t!==cs.edit){if(every(cs.k).includes(t))return fail("That one's already in there.");const o=cs.edit;if(o){const i=l.indexOf(o);if(i>=0)l.splice(i,1);else E.bin.push(o);if(E.love.includes(o))E.love=E.love.map(x=>x===o?t:x)}l.unshift(t)}
+saveE();cs.edit=null;cs.c1=cs.c2=cs.cfind='';msg='';draw(1);$('cpd').textContent='Saved.'},
+async copy(){const t=myPicks();if(!t){$('cpd').textContent='Nothing yet. Love, bin or add a few first.';return}try{await navigator.clipboard.writeText(t);$('cpd').textContent='Copied. Paste it to Claude to get more like the ones you love.'}catch{$('cpd').innerHTML='<textarea rows="6" readonly aria-label="Your picks"></textarea>';$('cpd').firstChild.value=t;$('cpd').firstChild.select()}},
 fav(b){me.f=b.dataset.v;tell();if(G.sc=='read'||G.sc=='spot')draw(1)},
 idea(){const l=G.id||[];const own=l.filter((_,j)=>j%G.pl.length===ix(me.id));if(!own.length)return fail("Your mates have bagged all the ideas. You're on your own.");me.draft=own[me.ic++%own.length];save();$('draft').value=me.draft;fail('')},
 pass(){me.sk=me.r;me.draft='';tell()},cam(){camOn()},bt(b){H.bt=b.dataset.v;save();draw(1)},
@@ -621,8 +665,8 @@ if(!b.dataset.sure){b.dataset.sure=1;const t=b.textContent;b.textContent='Tap ag
 await bye();quit()}
 };
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const y=scrollY,n=b.dataset.a;A[n](b);
-if(['bt','fav','vibe','rounds','secs','ffs','fr','pt','mode','lv','dbl','tri','word'].includes(n)){scrollTo(0,y);[...app.querySelectorAll(`[data-a="${n}"]`)].find(x=>x.dataset.v===b.dataset.v&&x.dataset.p===b.dataset.p)?.focus({preventScroll:true})}});
-app.addEventListener('input',e=>{const t=e.target;if(t.id=='name')me.n=t.value;if(t.id=='draft')me.draft=t.value;if(t.id=='own')H.own=t.value;if(['w1','w2','gs'].includes(t.id))me[t.id]=t.value;fail('');save()});
+if(['love','bin','bt','fav','vibe','rounds','secs','ffs','fr','pt','mode','lv','dbl','tri','word'].includes(n)){scrollTo(0,y);[...app.querySelectorAll(`[data-a="${n}"]`)].find(x=>x.dataset.v===b.dataset.v&&x.dataset.p===b.dataset.p)?.focus({preventScroll:true})}});
+app.addEventListener('input',e=>{const t=e.target;if(t.id=='name')me.n=t.value;if(t.id=='draft')me.draft=t.value;if(t.id=='own')H.own=t.value;if(['w1','w2','gs'].includes(t.id))me[t.id]=t.value;if(cs&&['c1','c2','cfind'].includes(t.id)){cs[t.id]=t.value;if(t.id=='cfind')draw(1)}fail('');save()});
 function resume(o){me=o.me;G=o.G;H=o.H;enter(o.room)}
 addEventListener('hashchange',async()=>{const h=hash();if(room){if(h.length!=7||h===room.code)return;if(G&&G.sc!='closed'&&!busy)await bye();quit();history.replaceState(null,'','#'+h)}view='';draw()});
 fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(x=>x.ok?x.text():'').then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+VER&&!location.search.includes('v='+t))location.replace(location.pathname+'?v='+t+location.hash)}).catch(()=>{});
