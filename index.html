@@ -525,7 +525,7 @@ const waiting=t=>`${top()}<h1 tabindex="-1">${t}</h1>${wall([ix(me.id)])}<p id="
 const stat=()=>{const w=G.pl.filter(p=>!(G.done||[]).includes(p.id)).map(p=>p.n);return w.length?'Waiting for '+esc(list(w)):'Everyone is in'};
 const nameBox=`<h2><label for="name">Your name</label></h2><input id="name" maxlength="12" autocomplete="off" placeholder="What do they call you?">`;
 const V={
-home:()=>{const h=hash(),o=old();return h.length==7?`<h1 tabindex="-1">Pub suspects</h1><p>You've been invited to room ${h}.</p>${wall([0,1,2])}${nameBox}${picBox()}${err()}${btn('join','Join the room','go')}`:
+home:()=>{const h=hash(),o=old();return h.length==7?`<h1 tabindex="-1">Pub suspects</h1><p>You've been invited to room ${h}.</p>${wall([0,1,2])}${nameBox}${picBox()}${err()}${btn('join','Join the room','go')}<p>${btn('make','Start a new room instead')}</p>${o&&o.room.code!==h?`<p>${btn('back','Go back to room '+esc(o.room.code))}</p>`:''}`:
 `<h1 tabindex="-1">Pub suspects</h1><p>Three games, everyone on their own phone. Lie, blame your mates, deny everything.</p>${wall([0,1,2])}${o?`<p>${btn('back','Go back to room '+esc(o.room.code),'go')}</p>`:''}${nameBox}${picBox()}${err()}${btn('make','Start a new room','go')}<h2><label for="code">Or join with a code</label></h2><div class="pl"><input id="code" maxlength="7" autocapitalize="characters" autocomplete="off" placeholder="7 letters">${btn('join','Join')}</div>`},
 busy:()=>`<h1 tabindex="-1">${esc(busy)}</h1>${wall([1])}<p>${btn('leave','Cancel')}</p>`,
 lobby:()=>`<h1 tabindex="-1">${room.host?'Get them in':"You're in"}</h1>${wall(G.pl.map((_,i)=>i))}<p><strong>${G.pl.length} in the room:</strong> ${esc(list(G.pl.map(p=>p.n)))}</p>
@@ -576,8 +576,9 @@ function quit(t){const c=net;net=null;room=G=H=null;pics={};if(t===undefined)myP
 async function enter(r){room=r;busy=r.host?'Opening the room':'Finding the room';draw();
 try{await keys(r.code);const c=await open(AB.indexOf(r.code[0]));if(room!==r){c.end(true);return}
 busy='';history.replaceState(null,'','#'+r.code);if(!r.host&&!G)busy='Finding the room';wire(c);
-if(r.host)tell();else{const w=setInterval(()=>{if(room!==r)clearInterval(w);else if(G){clearInterval(w);busy='';draw()}},150);setTimeout(()=>{if(room===r&&!G)quit("Couldn't find that room. Check the code with whoever started it.")},12000)}
+if(r.host)tell();else{const w=setInterval(()=>{if(room!==r)clearInterval(w);else if(G){clearInterval(w);busy='';draw()}},150);setTimeout(()=>{if(room===r&&!G)quit("That room has closed or the code is wrong. Start a new one, or get a fresh link.")},12000)}
 draw()}catch{if(room===r)quit("Couldn't connect. Check your signal and try again.")}}
+async function bye(){wipe(room.host?[...new Set([...Object.keys(H.p),...Object.keys(pics)])]:[me.id]);if(room.host){G.sc='closed';G.v++;await send('/s',G)}else await send('/p/'+me.id,{bye:1});await new Promise(ok=>setTimeout(ok,250))}
 const A={
 async make(){if(!named())return;busy='Opening the room';draw();const n=me.n;
 for(let i=0;i<B.length;i++){let c;try{c=await open(i)}catch{continue}
@@ -610,13 +611,13 @@ force(){if(G.sc=='write'){if(G.done.length<2)return fail('You need at least 2 an
 next(){round()},finish(){G.aw=awards();G.sc='end';push()},again(){begin()},lobby(){G.sc='lobby';G.pl=roster();push()},
 async leave(b){if(!G||G.sc=='closed'||busy)return quit();
 if(!b.dataset.sure){b.dataset.sure=1;const t=b.textContent;b.textContent='Tap again to '+(room.host?'end it':'leave');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=t}},3000);return}
-wipe(room.host?[...new Set([...Object.keys(H.p),...Object.keys(pics)])]:[me.id]);if(room.host){G.sc='closed';G.v++;await send('/s',G)}else await send('/p/'+me.id,{bye:1});setTimeout(()=>quit(),250)}
+await bye();quit()}
 };
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const y=scrollY,n=b.dataset.a;A[n](b);
 if(['bt','fav','vibe','rounds','secs','ffs','fr','pt','mode','lv','dbl','tri','word'].includes(n)){scrollTo(0,y);[...app.querySelectorAll(`[data-a="${n}"]`)].find(x=>x.dataset.v===b.dataset.v&&x.dataset.p===b.dataset.p)?.focus({preventScroll:true})}});
 app.addEventListener('input',e=>{const t=e.target;if(t.id=='name')me.n=t.value;if(t.id=='draft')me.draft=t.value;if(t.id=='own')H.own=t.value;if(['w1','w2','gs'].includes(t.id))me[t.id]=t.value;fail('');save()});
 function resume(o){me=o.me;G=o.G;H=o.H;enter(o.room)}
-addEventListener('hashchange',()=>{if(!room){view='';draw()}});
+addEventListener('hashchange',async()=>{const h=hash();if(room){if(h.length!=7||h===room.code)return;if(G&&G.sc!='closed'&&!busy)await bye();quit();history.replaceState(null,'','#'+h)}view='';draw()});
 const o0=old();if(o0&&o0.room.code===hash()&&typeof mqtt!='undefined')resume(o0);else draw();
 }
 </script>
