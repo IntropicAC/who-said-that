@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pub suspects</title>
-<meta name="claude:search" content="Three live pub party games for 3 to 8 adults on their own phones. In Who said that?, everyone secretly answers the same near-the-knuckle prompt, then the group guesses who wrote what and votes for the funniest. In Blag, players vote for the funniest answer about their friends, and bluff fake answers to odd trivia, like Psych or Fibbage. In Impostor, everyone gets a secret word except the impostor, who bluffs from a hint. Losers get forfeits. Looks like a cartoon line-up of blob suspects holding pints on claret red. Similar to Quiplash or other Jackbox-style party games.">
+<meta name="claude:search" content="Three live pub party games for 3 to 16 adults on their own phones. In Who said that?, everyone secretly answers the same near-the-knuckle prompt, then the group guesses who wrote what and votes for the funniest. In Blag, players vote for the funniest answer about their friends, and bluff fake answers to odd trivia, like Psych or Fibbage. In Impostor, everyone gets a secret word except the impostor, who bluffs from a hint. Losers get forfeits. Looks like a cartoon line-up of blob suspects holding pints on claret red. Similar to Quiplash or other Jackbox-style party games.">
 <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#8c1630;--wall:#1f5c4a;--line:#2f7a64;--ink:#fff3dc;--card:#fff3dc;--cink:#2a0a12;--edge:#2a0a12;--go:#ffc933;--goink:#2a0a12;--pick:#1f5c4a;--pickink:#fff3dc;--err:#ffd9c7}
@@ -43,6 +43,9 @@ summary{cursor:pointer;font-weight:600;padding:12px 0}
 .av{display:block;width:var(--z,40px);height:var(--z,40px);border-radius:50%;overflow:hidden;border:3px solid var(--c);background:#1f5c4a;flex:none}.av img,.av svg{display:block;width:100%;height:100%;object-fit:cover}
 .sc em{font-style:normal;color:#ffc933}.sc span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.grid.many{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.grid button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;--z:clamp(84px,30vw,130px);line-height:1.15;overflow-wrap:anywhere}.grid.many button{--z:clamp(66px,20vw,90px);font-size:15px}
+.grid.lots{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.grid.lots button{--z:clamp(52px,16vw,72px);font-size:14px;padding:7px 2px}
+.crew{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin-bottom:14px}.crew div{display:flex;align-items:center;gap:8px;font-weight:600}.crew span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.crew button{min-height:44px;min-width:40px;padding:0 6px;background:none;color:var(--ink);border:0;font-size:18px}
+.go.flat{position:static}
 .ans{display:grid;gap:8px;margin-top:12px}.ans button{width:100%;text-align:left;font-size:18px;font-weight:700;line-height:1.25;padding:10px 14px;overflow-wrap:anywhere}.ans button[aria-disabled=true]{background:none;color:var(--ink);border:2px dashed var(--ink);font-weight:400;font-size:16px}
 .rv{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center;background:var(--card);color:var(--cink);border-radius:16px;padding:10px 12px;margin-top:8px;--z:56px}.rv p{margin:0;overflow-wrap:anywhere}.rv .t{font-size:18px;font-weight:700;line-height:1.22}.rv small{font-size:14px;display:block;line-height:1.3;margin-top:2px}.rv.hot{background:#ffc933}
 .win{display:flex;align-items:center;gap:16px;background:#ffc933;color:#2a0a12;border:3px solid #2a0a12;border-radius:22px;padding:22px 16px 14px;margin:14px 0;box-shadow:0 5px 0 #2a0a12}.win h1,.win h2{font-size:clamp(23px,6.6vw,32px);margin:0;line-height:1.08}.win p{margin:4px 0 0;font-weight:700}.win .fs{display:flex;flex:none;--z:clamp(76px,24vw,110px)}.win .fs>div{position:relative}.win .fs>div+div{margin-left:-34px}.win .fs svg.cr{position:absolute;left:18%;top:-19px;width:64%;z-index:1}.win.two .fs{--z:68px}
@@ -266,11 +269,14 @@ const rnd=n=>Math.floor(Math.random()*n);
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
 const AB='ABCDEFGHJKMNPQRTUVWXYZ',word=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>AB[x%22]).join('');
-const VER='11';
+const VER='12';
 // Free public message relays. Every phone uses all the ones it can reach, so one being blocked or down doesn't matter.
 const B=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 
-let me={id:word(10),n:'',g:{}},room=null,G=null,H=null,net=null,key,topic,view='',msg='',busy='';
+const MAX=16;
+// One id per phone, so leaving and coming back takes your old seat instead of a new one
+let myId=word(10);try{const x=localStorage.getItem('wst-id');if(/^[A-Z]{10}$/.test(x||''))myId=x;else localStorage.setItem('wst-id',myId)}catch{}
+let me={id:myId,n:'',g:{}},room=null,G=null,H=null,net=null,key,topic,view='',msg='',busy='';
 try{const n=localStorage.getItem('wst-name');if(n)me.n=n}catch{}
 const save=()=>{try{localStorage.setItem('wst-name',me.n);room?localStorage.setItem('wst-room6',JSON.stringify({room,me,G,H})):localStorage.removeItem('wst-room6')}catch{}};
 const old=()=>{try{return JSON.parse(localStorage.getItem('wst-room6'))}catch{return null}};
@@ -282,7 +288,7 @@ const okPic=p=>typeof p=='string'&&p.length<40000&&/^data:image\/jpeg;base64,[A-
 const face=i=>G?pics[G.pl[i]?.id]:null;
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const z=240,c=document.createElement('canvas');c.width=c.height=z;const k=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-k)/2,(im.height-k)/2.5,k,k,0,0,z,z);URL.revokeObjectURL(u);let q=.6,p;do{p=c.toDataURL('image/jpeg',q);q-=.12}while(p.length>26000&&q>.1);okPic(p)?ok(p):no()};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
 function sendPic(){if(!net||!room||!myPic||sentPic||!G||['end','closed'].includes(G.sc))return;sentPic=true;pics[me.id]=myPic;send('/f/'+me.id,{p:myPic})}
-function gotPic(id,d){if(!okPic(d.p)||pics[id]===d.p||(!pics[id]&&Object.keys(pics).length>11))return;if(id===me.id&&!myPic){myPic=d.p;sentPic=true}pics[id]=d.p;picV++;draw()}
+function gotPic(id,d){if(!okPic(d.p)||pics[id]===d.p||(!pics[id]&&Object.keys(pics).length>MAX+4))return;if(id===me.id&&!myPic){myPic=d.p;sentPic=true}pics[id]=d.p;picV++;draw()}
 function wipe(l){sentPic=false;const n=net;if(n)out=out.then(()=>{for(const id of l)n.publish(topic+'/f/'+id,'',{qos:1,retain:true})})}
 const mug=i=>S[i%8][2];
 const pav=(i,p)=>`<span class="av" style="--c:${S[i%8][0]}">${p?`<img src="${p}" alt="">`:sus(i).replace('viewBox="0 0 120 200"',`viewBox="0 ${188-mug(i)} 120 120"`)}</span>`;
@@ -332,7 +338,8 @@ function push(){G.v++;save();send('/s',G);const g=G;G=null;state(JSON.parse(JSON
 function hear(id,d){
 H.last??={};if(!(d.t>(H.last[id]||0)))return;H.last[id]=d.t;
 if(d.bye)delete H.p[id];else{
-if(!H.p[id]&&Object.keys(H.p).length>=8)return;
+if(!H.p[id]&&Object.keys(H.p).length>=MAX){push();return}
+(H.miss??={})[id]=0;
 let n=str(d.n,12)||'Mystery guest',b=n,i=2;while(Object.keys(H.p).some(x=>x!==id&&H.p[x].n===n))n=b.slice(0,10)+' '+i++;
 H.p[id]={n,r:d.r,ans:str(d.ans,140),k:str(d.k,12),g:d.g&&typeof d.g=='object'?d.g:{},f:d.f,voted:!!d.voted,fr:d.fr,seen:!!d.seen,gs:str(d.gs,40),sk:d.sk,words:(Array.isArray(d.words)?d.words:[]).slice(0,12).map(x=>({w:str(x?.w,30),h:str(x?.h,50)})).filter(x=>x.w&&x.h)}}
 tick()}
@@ -517,7 +524,7 @@ const crown='<svg class="cr" viewBox="0 0 60 34" aria-hidden="true"><path d="M4 
 function winBox(h='h2'){const m=Math.max(0,...Object.values(G.gain||{}));if(!m)return h=='h1'?'<h1 tabindex="-1">Nobody scored. Shameful</h1>':'';const w=G.pl.filter(p=>G.gain[p.id]===m);const all=w.length===G.pl.length&&w.length>2;
 return `<div class="win${w.length>1?' two':''}"><div class="fs">${w.slice(0,3).map(p=>`<div>${crown}${who(p.id)}</div>`).join('')}</div><div><${h} tabindex="-1">${all?'Dead heat':esc(list(w.map(p=>p.n)))+(w.length>1?' share the round':' wins the round')}</${h}><p>+${m} point${m>1?'s':''}${w.length>1?' each':''}</p></div></div>`}
 const badges=()=>G.bd?.length?`<div class="bd">${G.bd.map(b=>`<div>${who(b.l[0])}<p>${esc(b.t)}<b>${esc(b.l.length>2?nm(b.l[0])+' and '+(b.l.length-1)+' more':list(b.l.map(nm)))}</b></p></div>`).join('')}</div>`:'';
-const faces=(act,l,cur,self)=>`<div class="grid${l.length>4?' many':''}">${l.map(p=>`<button data-a="${act}" data-v="${esc(p.id)}" aria-pressed="${cur===p.id}">${who(p.id)}${self&&p.id===me.id?'Me, honestly':esc(p.n)}</button>`).join('')}</div>`;
+const faces=(act,l,cur,self)=>`<div class="grid${l.length>9?' many lots':l.length>4?' many':''}">${l.map(p=>`<button data-a="${act}" data-v="${esc(p.id)}" aria-pressed="${cur===p.id}">${who(p.id)}${self&&p.id===me.id?'Me, honestly':esc(p.n)}</button>`).join('')}</div>`;
 const picks=()=>`<div class="ans${G.a.length>5?' many':''}">${G.a.map(a=>a.k===me.k?`<button aria-disabled="true">${esc(a.t)} (yours)</button>`:`<button data-a="fav" data-v="${esc(a.k)}" aria-pressed="${me.f===a.k}">${esc(a.t)}</button>`).join('')}</div><p id="stat" aria-live="polite">${stat()}</p>${room.host?btn('force','Carry on without them'):''}${err()}`;
 function mineToGuess(){const i=G.a.findIndex(a=>a.k===me.k),n=G.a.length;if(i<0)return G.a.slice(0,3);return Array.from({length:Math.min(n-1,3)},(_,j)=>G.a[(i+1+j)%n])}
 const ffBox=()=>ffNow()+(G.live?.length?`<h2>Still in play</h2>${G.live.map(t=>`<p class="lv">${esc(t)}</p>`).join('')}`:'')+(room.host&&H.cq?`<h2>${G.mode=='imp'?'Good word?':'Good question?'}</h2><div class="row">${rate(H.cq)}</div>`:'');
@@ -570,10 +577,10 @@ return `<div class="top"><span>${live.length} in play</span>${btn('shut','Done')
 <input id="cfind" type="search" autocomplete="off" aria-label="Search these cards" placeholder="Search these" value="${esc(cs.cfind||'')}">
 ${live.map(t=>cardRow(k,t)).join('')}${out.length?`<h2>Binned</h2>${out.map(t=>cardRow(k,t)).join('')}`:''}`},
 home:()=>{const h=hash(),o=old();return h.length==7?`<h1 tabindex="-1">Pub suspects</h1><p>You've been invited to room ${h}.</p>${wall([0,1,2])}${nameBox}${picBox()}${err()}${btn('join','Join the room','go')}<p>${btn('make','Start a new room instead')}</p>${o&&o.room.code!==h?`<p>${btn('back','Go back to room '+esc(o.room.code))}</p>`:''}`:
-`<h1 tabindex="-1">Pub suspects</h1><p>Three games, everyone on their own phone. Lie, blame your mates, deny everything.</p>${wall([0,1,2])}${o?`<p>${btn('back','Go back to room '+esc(o.room.code),'go')}</p>`:''}${nameBox}${picBox()}${err()}${btn('make','Start a new room','go')}<p>${btn('cards','Edit questions and forfeits')}</p><h2><label for="code">Or join with a code</label></h2><div class="pl"><input id="code" maxlength="7" autocapitalize="characters" autocomplete="off" placeholder="7 letters">${btn('join','Join')}</div>`},
+`<h1 tabindex="-1">Pub suspects</h1><p>Three games, everyone on their own phone. Lie, blame your mates, deny everything.</p>${wall([0,1,2])}${o?`<p>${btn('back','Go back to room '+esc(o.room.code),'go flat')}</p>`:''}${nameBox}${picBox()}${err()}${btn('make','Start a new room','go')}<p>${btn('cards','Edit questions and forfeits')}</p><h2><label for="code">Or join with a code</label></h2><div class="pl"><input id="code" maxlength="7" autocapitalize="characters" autocomplete="off" placeholder="7 letters">${btn('join','Join')}</div>`},
 busy:()=>`<h1 tabindex="-1">${esc(busy)}</h1>${wall([1])}<p>${btn('leave','Cancel')}</p>`,
-lobby:()=>`<h1 tabindex="-1">${room.host?'Get them in':"You're in"}</h1>${wall(G.pl.map((_,i)=>i))}<p><strong>${G.pl.length} in the room:</strong> ${esc(list(G.pl.map(p=>p.n)))}</p>
-${room.host?`${btn('share','Share the link','go')}<p id="copied" aria-live="polite"></p>${qr()}<p style="text-align:center">Or scan this. Room code: <strong>${room.code}</strong></p>
+lobby:()=>`<h1 tabindex="-1">${room.host?'Get them in':G.pl.some(p=>p.id===me.id)?"You're in":G.pl.length>=MAX?'The room is full':'Getting you in'}</h1>${G.pl.length?wall(G.pl.map((_,i)=>i)):''}<p><strong>${G.pl.length} in the room</strong>${room.host?` (up to ${MAX})`:''}</p><div class="crew">${G.pl.map(p=>`<div>${who(p.id)}<span>${esc(p.n)}</span>${room.host&&p.id!==me.id?`<button data-a="kick" data-v="${esc(p.id)}" aria-label="Remove ${esc(p.n)}">&times;</button>`:''}</div>`).join('')}</div>
+${room.host?`${btn('share','Share the link','go flat')}<p id="copied" aria-live="polite"></p>${qr()}<p style="text-align:center">Or scan this. Room code: <strong>${room.code}</strong></p>
 <h2>Pick a game</h2><div class="pick g3">${[['blag','Blag','Funniest answer about your mates wins. Bluff your way through daft facts.'],['who','Who said that?','Write filth in secret, vote for the funniest, then work out who wrote what.'],['imp','Impostor','Everyone knows the word but one of you. Find the fraud.']].map(([k,t,d])=>`<button data-a="mode" data-v="${k}" aria-pressed="${H.mode==k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>
 ${H.mode=='imp'?`<h2>Impostor's hint</h2>${opts('lv',H.lv,[[0,'Easy'],[1,'Medium'],[2,'Hard'],[3,'Mixed']])}<h2>Surprise rounds</h2><div class="row"><button data-a="dbl" aria-pressed="${H.dbl}">Two impostors</button><button data-a="tri" aria-pressed="${H.tri}">All impostors</button></div>${wordBox()}`:''}
 ${H.mode=='blag'?`<h2>Questions</h2>${opts('bt',H.bt,[['mix','Mix'],['mate','About us'],['fact','Daft facts']])}`:''}
@@ -616,7 +623,7 @@ else if(id&&$(id)){$(id).focus({preventScroll:true});try{$(id).setSelectionRange
 /* ---------- buttons ---------- */
 const named=()=>{me.n=me.n.trim();if(!me.n){fail('Enter your name first.');return false}
 if(!crypto.subtle||typeof mqtt=='undefined'){fail(crypto.subtle?"Couldn't load the game. Check your signal and refresh.":'This page has to be opened from an https:// web address.');return false}return true};
-function quit(t){cs=null;const c=net;net=null;room=G=H=null;pics={};if(t===undefined)myPic=null;sentPic=false;busy='';me={id:word(10),n:me.n,g:{}};save();history.replaceState(null,'',location.pathname+location.search);$('net').textContent='';view='';draw();if(t)fail(t);if(c)setTimeout(()=>c.end(true),50)}
+function quit(t){cs=null;const c=net;net=null;room=G=H=null;pics={};if(t===undefined)myPic=null;sentPic=false;busy='';me={id:myId,n:me.n,g:{}};save();history.replaceState(null,'',location.pathname+location.search);$('net').textContent='';view='';draw();if(t)fail(t);if(c)setTimeout(()=>c.end(true),50)}
 async function enter(r){room=r;busy=r.host?'Opening the room':'Finding the room';draw();
 try{await keys(r.code);const c=await open();if(room!==r){c.end(true);return}
 busy='';history.replaceState(null,'','#'+r.code);if(!r.host&&!G)busy='Finding the room';wire(c);
@@ -650,15 +657,17 @@ keep(){const [t,why]=pack(cs.k,cs.c1||'',cs.c2||'');if(!t)return fail(why);const
 if(t!==cs.edit){if(every(cs.k).includes(t))return fail("That one's already in there.");const o=cs.edit;if(o){const i=l.indexOf(o);if(i>=0)l.splice(i,1);else E.bin.push(o);if(E.love.includes(o))E.love=E.love.map(x=>x===o?t:x)}l.unshift(t)}
 saveE();cs.edit=null;cs.c1=cs.c2=cs.cfind='';msg='';draw(1);$('cpd').textContent='Saved.'},
 async copy(){const t=myPicks();if(!t){$('cpd').textContent='Nothing yet. Love, bin or add a few first.';return}try{await navigator.clipboard.writeText(t);$('cpd').textContent='Copied. Paste it to Claude to get more like the ones you love.'}catch{$('cpd').innerHTML='<textarea rows="6" readonly aria-label="Your picks"></textarea>';$('cpd').firstChild.value=t;$('cpd').firstChild.select()}},
+kick(b){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Sure?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='\u00d7'}},3000);return}delete H.p[b.dataset.v];tick()},
 fav(b){me.f=b.dataset.v;tell();if(G.sc=='read'||G.sc=='spot')draw(1)},
-idea(){const l=G.id||[];const own=l.filter((_,j)=>j%G.pl.length===ix(me.id));if(!own.length)return fail("Your mates have bagged all the ideas. You're on your own.");me.draft=own[me.ic++%own.length];save();$('draft').value=me.draft;fail('')},
+idea(){const l=G.id||[];const own=l.filter((_,j)=>j%G.pl.length===ix(me.id));if(!own.length&&!G.tr)own.push(l[ix(me.id)%l.length]);if(!own.length)return fail("Your mates have bagged all the ideas. You're on your own.");me.draft=own[me.ic++%own.length];save();$('draft').value=me.draft;fail('')},
 pass(){me.sk=me.r;me.draft='';tell()},cam(){camOn()},bt(b){H.bt=b.dataset.v;save();draw(1)},
 g(b){const l=mineToGuess(),k=l[me.gi].k,p=b.dataset.v;for(const x in me.g)if(me.g[x]===p)delete me.g[x];me.g[k]=p;
 const rest=l.filter(a=>!me.g[a.k]),free=G.au.filter(i=>i!==me.id&&!Object.values(me.g).includes(i));if(rest.length==1&&free.length==1)me.g[rest[0].k]=free[0];
 me.gi=l.findIndex(a=>!me.g[a.k]);if(me.gi<0)me.gi=l.length;save();draw(1)},
 prev(){me.gi--;save();draw(1)},redo(){me.g={};me.gi=0;save();draw(1)},
 cast(){if(mineToGuess().some(a=>!me.g[a.k]))return fail('Pick who wrote each one.');me.voted=true;tell();draw()},
-force(){if(G.sc=='write'){if(G.done.length<2)return fail('You need at least 2 answers first.');toRead()}else if(G.sc=='read')toVote();else if(G.sc=='spot')toBlag();else if(G.sc=='card')toTalk();else if(G.sc=='accuse')toCaught();else if(G.sc=='steal')toImp('');else if(G.sc=='ml')toMl();else toResult()},
+force(){H.miss??={};if(G.sc!='steal')for(const id of ids())if(!(G.done||[]).includes(id)&&id!==me.id&&(H.miss[id]=(H.miss[id]||0)+1)>1)delete H.p[id];
+if(G.sc=='write'){if(G.done.length<2)return fail('You need at least 2 answers first.');toRead()}else if(G.sc=='read')toVote();else if(G.sc=='spot')toBlag();else if(G.sc=='card')toTalk();else if(G.sc=='accuse')toCaught();else if(G.sc=='steal')toImp('');else if(G.sc=='ml')toMl();else toResult()},
 next(){round()},finish(){G.aw=awards();G.sc='end';push()},again(){begin()},lobby(){G.sc='lobby';G.pl=roster();push()},
 async leave(b){if(!G||G.sc=='closed'||busy)return quit();
 if(!b.dataset.sure){b.dataset.sure=1;const t=b.textContent;b.textContent='Tap again to '+(room.host?'end it':'leave');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=t}},3000);return}
